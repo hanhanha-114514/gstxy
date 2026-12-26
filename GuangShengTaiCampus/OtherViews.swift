@@ -252,7 +252,7 @@ struct ProfileView: View {
                             }
                         } label: {
                             HStack {
-                                Label("热水 · 一合物联微信小程序", systemImage: "drop.fill")
+                                Label("热水 · 微信扫码一合物联小程序", systemImage: "drop.fill")
                                 Spacer()
                                 Image(systemName: "chevron.right")
                                     .foregroundColor(Theme.secondary)
@@ -260,7 +260,7 @@ struct ProfileView: View {
                             .font(.system(size: 14))
                             .foregroundColor(Theme.ink)
                         }
-                        Text("电费在完美校园 App 缴纳；洗衣机用微信扫码连接胖乖生活；热水用一合物联微信小程序。")
+                        Text("电费在完美校园 App 缴纳；洗衣机用微信扫码连接胖乖生活；热水用微信扫码打开一合物联小程序。")
                             .font(.system(size: 12))
                             .foregroundColor(Theme.secondary)
                     }
