@@ -1,0 +1,217 @@
+import SwiftUI
+
+struct TodayView: View {
+    @EnvironmentObject private var session: SessionStore
+    @EnvironmentObject private var store: ScheduleStore
+
+    private var weekdayNames = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                header
+                if let error = store.errorMessage {
+                    GlassCard {
+                        Label(error, systemImage: "wifi.exclamationmark")
+                            .font(.system(size: 13))
+                            .foregroundColor(.orange)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(14)
+                    }
+                }
+                todayCard
+                if !store.remark.isEmpty {
+                    Text(store.remark)
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.secondary)
+                }
+                if let updated = store.lastUpdated {
+                    Text("课表更新于 \(updated.formatted(date: .abbreviated, time: .shortened))，下拉刷新")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.secondary)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 96)
+        }
+        .background(Theme.background)
+        .refreshable { await store.refresh(session: session) }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(Date().formatted(.dateTime.month().day().weekday(.wide)))
+                .font(.system(size: 13))
+                .foregroundColor(Theme.secondary)
+            Text("第 \(store.currentWeek) 周")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundColor(Theme.ink)
+            if !store.semester.isEmpty {
+                Text("\(store.semester) 学期 · 共 \(store.totalWeeks) 周")
+                    .font(.system(size: 12))
+                    .foregroundColor(Theme.secondary)
+            }
+        }
+    }
+
+    private var todayCard: some View {
+        let today = store.todayCourses()
+        let weekday = ScheduleStore.weekdayIndex(of: Date())
+        return GlassCard {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("今日课程 · \(weekdayNames[weekday - 1])")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(Theme.ink)
+                    .padding(.bottom, 8)
+                if today.isEmpty {
+                    EmptyStateView(
+                        icon: "cup.and.saucer",
+                        title: store.courses.isEmpty ? "还没有课表数据" : "今天没课",
+                        message: store.courses.isEmpty
+                            ? "下拉刷新从教务系统拉取课表。"
+                            : "好好休息，或者提前看看明天的课。"
+                    )
+                } else {
+                    ForEach(Array(today.enumerated()), id: \.element.id) { index, course in
+                        CourseRow(course: course)
+                        if index < today.count - 1 {
+                            Divider().background(Theme.hairline)
+                        }
+                    }
+                }
+            }
+            .padding(16)
+        }
+    }
+}
+
+struct WeekView: View {
+    @EnvironmentObject private var session: SessionStore
+    @EnvironmentObject private var store: ScheduleStore
+    @State private var selectedWeek: Int = 1
+    private let weekdayNames = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            weekPicker
+            ScrollView {
+                VStack(spacing: 14) {
+                    ForEach(1...7, id: \.self) { weekday in
+                        daySection(weekday: weekday)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
+                .padding(.bottom, 96)
+            }
+            .refreshable { await store.refresh(session: session) }
+        }
+        .background(Theme.background)
+        .onAppear { selectedWeek = store.currentWeek }
+    }
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("课程表")
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundColor(Theme.ink)
+            Spacer()
+            if !store.semesters.isEmpty {
+                Menu {
+                    ForEach(store.semesters, id: \.self) { sem in
+                        Button(sem) {
+                            Task { await store.changeSemester(sem, session: session) }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(store.semester.isEmpty ? "学期" : store.semester)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 10))
+                    }
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(Theme.accent)
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+    }
+
+    private var weekPicker: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(1...max(store.totalWeeks, 1), id: \.self) { week in
+                    Button {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                            selectedWeek = week
+                        }
+                    } label: {
+                        Text("\(week)")
+                            .font(.system(size: 13, weight: week == selectedWeek ? .semibold : .regular))
+                            .foregroundColor(week == selectedWeek ? .white : Theme.secondary)
+                            .frame(width: 34, height: 34)
+                            .background(
+                                Circle().fill(
+                                    week == selectedWeek
+                                        ? Theme.accent
+                                        : Color.white.opacity(0.55)
+                                )
+                            )
+                            .overlay(
+                                Circle().stroke(
+                                    week == store.currentWeek && week != selectedWeek
+                                        ? Theme.accent.opacity(0.6) : Theme.hairline,
+                                    lineWidth: 0.7
+                                )
+                            )
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+        }
+    }
+
+    private func daySection(weekday: Int) -> some View {
+        let dayCourses = store.courses(week: selectedWeek, weekday: weekday)
+        let date = store.date(forWeek: selectedWeek, weekday: weekday)
+        let isToday = selectedWeek == store.currentWeek
+            && weekday == ScheduleStore.weekdayIndex(of: Date())
+        return GlassCard {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Text(weekdayNames[weekday - 1])
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(isToday ? Theme.accent : Theme.ink)
+                    Text(date.formatted(.dateTime.month().day()))
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.secondary)
+                    if isToday {
+                        Text("今天")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundColor(Theme.accent)
+                    }
+                    Spacer()
+                }
+                .padding(.bottom, 6)
+                if dayCourses.isEmpty {
+                    Text("无课")
+                        .font(.system(size: 13))
+                        .foregroundColor(Theme.secondary)
+                        .padding(.vertical, 6)
+                } else {
+                    ForEach(Array(dayCourses.enumerated()), id: \.element.id) { index, course in
+                        CourseRow(course: course)
+                        if index < dayCourses.count - 1 {
+                            Divider().background(Theme.hairline)
+                        }
+                    }
+                }
+            }
+            .padding(16)
+        }
+    }
+}
