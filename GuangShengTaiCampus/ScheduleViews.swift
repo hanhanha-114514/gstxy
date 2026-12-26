@@ -70,7 +70,7 @@ struct TodayView: View {
         let minutes = cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now)
         let today = store.todayCourses()
         if let upcoming = today.first(where: { course in
-            let parts = course.startTime.split(separator: ":").compactMap { Int($0) }
+            let parts = course.startTimeText.split(separator: ":").compactMap { Int($0) }
             guard parts.count == 2 else { return false }
             return parts[0] * 60 + parts[1] > minutes
         }) { return upcoming }
@@ -88,7 +88,7 @@ struct TodayView: View {
                         Text(course.name.isEmpty ? "课程" : course.name)
                             .font(.system(size: 20, weight: .semibold))
                             .foregroundColor(Theme.ink)
-                        Text("\(course.startTime)-\(course.endTime) · \(course.location) · \(course.teacher)")
+                        Text("\(course.startTimeText)-\(course.endTimeText) · \(course.location) · \(course.teacher)")
                             .font(.system(size: 13))
                             .foregroundColor(Theme.secondary)
                     } else {
