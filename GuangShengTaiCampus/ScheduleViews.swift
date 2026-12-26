@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct TodayView: View {
     @EnvironmentObject private var session: SessionStore
@@ -19,6 +20,7 @@ struct TodayView: View {
                             .padding(14)
                     }
                 }
+                quickInfo
                 todayCard
                 if !store.remark.isEmpty {
                     Text(store.remark)
@@ -52,6 +54,114 @@ struct TodayView: View {
                     .font(.system(size: 12))
                     .foregroundColor(Theme.secondary)
             }
+        }
+    }
+
+    @AppStorage("home.electricityBalance") private var electricityBalance: String = ""
+    @AppStorage("home.pickupCodes") private var pickupCodesRaw: String = ""
+    @State private var showElectricityEdit = false
+    @State private var showPickupEdit = false
+    @State private var electricityDraft = ""
+    @State private var pickupDraft = ""
+
+    private var nextCourse: Course? {
+        let now = Date()
+        let cal = Calendar.current
+        let minutes = cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now)
+        let today = store.todayCourses()
+        if let upcoming = today.first(where: { course in
+            let parts = course.startTime.split(separator: ":").compactMap { Int($0) }
+            guard parts.count == 2 else { return false }
+            return parts[0] * 60 + parts[1] > minutes
+        }) { return upcoming }
+        return today.first
+    }
+
+    private var quickInfo: some View {
+        VStack(spacing: 12) {
+            GlassCard {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("最近一节课", systemImage: "clock.fill")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(Theme.secondary)
+                    if let course = nextCourse {
+                        Text(course.name.isEmpty ? "课程" : course.name)
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundColor(Theme.ink)
+                        Text("\(course.startTime)-\(course.endTime) · \(course.location) · \(course.teacher)")
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.secondary)
+                    } else {
+                        Text("今天没有课了")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundColor(Theme.ink)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+            }
+            HStack(spacing: 12) {
+                GlassCard {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label("剩余电费", systemImage: "bolt.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Theme.secondary)
+                        Text(electricityBalance.isEmpty ? "未填写" : "¥\(electricityBalance)")
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundColor(Theme.ink)
+                        Text("完美校园查询后填入")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
+                }
+                .onTapGesture {
+                    electricityDraft = electricityBalance
+                    showElectricityEdit = true
+                }
+                GlassCard {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label("取件码", systemImage: "shippingbox.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Theme.secondary)
+                        Text(pickupCodesRaw.isEmpty ? "暂无" : pickupCodesRaw)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(Theme.ink)
+                            .lineLimit(3)
+                        Text("拼多多等快递取件码")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
+                }
+                .onTapGesture {
+                    pickupDraft = pickupCodesRaw
+                    showPickupEdit = true
+                }
+            }
+        }
+        .alert("剩余电费", isPresented: $showElectricityEdit) {
+            TextField("例如 23.50", text: $electricityDraft)
+                .keyboardType(.decimalPad)
+            Button("保存") { electricityBalance = electricityDraft }
+            Button("去完美校园查询") {
+                if let url = URL(string: "itms-apps://itunes.apple.com/search?term=%E5%AE%8C%E7%BE%8E%E6%A0%A1%E5%9B%AD") {
+                    UIApplication.shared.open(url)
+                }
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("完美校园没有开放接口，查到余额后填在这里，首页就会一直显示。")
+        }
+        .alert("取件码", isPresented: $showPickupEdit) {
+            TextField("例如 3-2-5012 菜鸟驿站", text: $pickupDraft)
+            Button("保存") { pickupCodesRaw = pickupDraft }
+            Button("清空", role: .destructive) { pickupCodesRaw = "" }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("把拼多多等快递的取件码填在这里，取完清空即可。")
         }
     }
 
