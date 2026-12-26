@@ -29,9 +29,7 @@ struct ContentView: View {
                 }
                 .tint(Theme.accent)
                 .task {
-                    if store.courses.isEmpty {
-                        await store.refresh(session: session)
-                    }
+                    await store.refresh(session: session)
                 }
             } else {
                 LoginView()

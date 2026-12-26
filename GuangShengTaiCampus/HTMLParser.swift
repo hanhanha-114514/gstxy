@@ -162,7 +162,13 @@ enum HTMLParser {
         let titledWeeks = titled("周次\\(节次\\)")
         let titledLocation = titled("教室")
 
-        let lines = cleanLines(stripTags(chunk))
+        var lines = cleanLines(stripTags(chunk))
+        // Portal duplicates each cell's content (one shown, one hidden);
+        // keep only the first copy.
+        if lines.count >= 2, lines.count % 2 == 0,
+           Array(lines.prefix(lines.count / 2)) == Array(lines.suffix(lines.count / 2)) {
+            lines = Array(lines.prefix(lines.count / 2))
+        }
         guard let first = lines.first, !first.isEmpty else { return nil }
 
         var name = first
@@ -214,8 +220,15 @@ enum HTMLParser {
                 endPeriod = e
             }
         }
-        // Name may be blank when simple+detailed divs concatenated oddly;
-        // fall back to the line right before the teacher line.
+        // Name is the text right before the title="老师" element.
+        if !titledTeacher.isEmpty,
+           let range = chunk.range(of: "title=\"老师\"") {
+            let prefix = String(chunk[..<range.lowerBound])
+            if let candidate = cleanLines(stripTags(prefix)).last,
+               !candidate.isEmpty, candidate != titledTeacher {
+                name = candidate
+            }
+        }
         if name.trimmingCharacters(in: .whitespaces).isEmpty,
            let idx = lines.firstIndex(of: teacher), idx > 0 {
             name = lines[idx - 1]
