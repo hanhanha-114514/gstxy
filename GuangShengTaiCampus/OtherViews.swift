@@ -245,7 +245,22 @@ struct ProfileView: View {
                             .font(.system(size: 14))
                             .foregroundColor(Theme.ink)
                         }
-                        Text("电费在完美校园 App 缴纳；洗衣机用微信扫码连接胖乖生活。")
+                        Divider().background(Theme.hairline)
+                        Button {
+                            if let url = URL(string: "weixin://") {
+                                UIApplication.shared.open(url)
+                            }
+                        } label: {
+                            HStack {
+                                Label("热水 · 一合物联微信小程序", systemImage: "drop.fill")
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(Theme.secondary)
+                            }
+                            .font(.system(size: 14))
+                            .foregroundColor(Theme.ink)
+                        }
+                        Text("电费在完美校园 App 缴纳；洗衣机用微信扫码连接胖乖生活；热水用一合物联微信小程序。")
                             .font(.system(size: 12))
                             .foregroundColor(Theme.secondary)
                     }
