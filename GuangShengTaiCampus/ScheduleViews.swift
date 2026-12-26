@@ -146,14 +146,19 @@ struct TodayView: View {
             TextField("例如 23.50", text: $electricityDraft)
                 .keyboardType(.decimalPad)
             Button("保存") { electricityBalance = electricityDraft }
-            Button("去完美校园查询") {
-                if let url = URL(string: "itms-apps://itunes.apple.com/search?term=%E5%AE%8C%E7%BE%8E%E6%A0%A1%E5%9B%AD") {
+            Button("微信打开完美校园") {
+                UIPasteboard.general.string = "完美校园"
+                if let url = URL(string: "weixin://") { UIApplication.shared.open(url) }
+            }
+            Button("支付宝打开完美校园") {
+                UIPasteboard.general.string = "完美校园"
+                if let url = URL(string: "alipays://platformapi/startapp?saId=10000007&q=%E5%AE%8C%E7%BE%8E%E6%A0%A1%E5%9B%AD") {
                     UIApplication.shared.open(url)
                 }
             }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("完美校园没有开放接口，查到余额后填在这里，首页就会一直显示。")
+            Text("完美校园有微信和支付宝小程序。点下面按钮会复制「完美校园」并打开对应 App，粘贴搜索进入缴费，查到余额后填在这里。")
         }
         .alert("取件码", isPresented: $showPickupEdit) {
             TextField("例如 3-2-5012 菜鸟驿站", text: $pickupDraft)

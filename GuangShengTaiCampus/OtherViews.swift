@@ -217,12 +217,11 @@ struct ProfileView: View {
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundColor(Theme.ink)
                         Button {
-                            if let url = URL(string: "itms-apps://itunes.apple.com/search?term=%E5%AE%8C%E7%BE%8E%E6%A0%A1%E5%9B%AD") {
-                                UIApplication.shared.open(url)
-                            }
+                            UIPasteboard.general.string = "完美校园"
+                            if let url = URL(string: "weixin://") { UIApplication.shared.open(url) }
                         } label: {
                             HStack {
-                                Label("电费缴纳 · 完美校园", systemImage: "bolt.fill")
+                                Label("电费缴纳 · 微信搜完美校园小程序", systemImage: "bolt.fill")
                                 Spacer()
                                 Image(systemName: "chevron.right")
                                     .foregroundColor(Theme.secondary)
@@ -260,7 +259,7 @@ struct ProfileView: View {
                             .font(.system(size: 14))
                             .foregroundColor(Theme.ink)
                         }
-                        Text("电费在完美校园 App 缴纳；洗衣机用微信扫码连接胖乖生活；热水用微信扫码打开一合物联小程序。")
+                        Text("电费在完美校园微信/支付宝小程序缴纳（点电费会复制名称并打开微信，粘贴搜索）；洗衣机用微信扫码连接胖乖生活；热水用微信扫码打开一合物联小程序。")
                             .font(.system(size: 12))
                             .foregroundColor(Theme.secondary)
                     }
