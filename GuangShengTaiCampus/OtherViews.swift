@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Grades: native parse attempt first, embedded portal page as fallback
 /// (the grades list iframe path is not fully confirmed yet).
@@ -206,6 +207,47 @@ struct ProfileView: View {
                                 Task { await NotificationManager.shared.reschedule(store: store) }
                             }
                         }
+                    }
+                    .padding(16)
+                }
+
+                GlassCard {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text("生活服务")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(Theme.ink)
+                        Button {
+                            if let url = URL(string: "itms-apps://itunes.apple.com/search?term=%E5%AE%8C%E7%BE%8E%E6%A0%A1%E5%9B%AD") {
+                                UIApplication.shared.open(url)
+                            }
+                        } label: {
+                            HStack {
+                                Label("电费缴纳 · 完美校园", systemImage: "bolt.fill")
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(Theme.secondary)
+                            }
+                            .font(.system(size: 14))
+                            .foregroundColor(Theme.ink)
+                        }
+                        Divider().background(Theme.hairline)
+                        Button {
+                            if let url = URL(string: "weixin://") {
+                                UIApplication.shared.open(url)
+                            }
+                        } label: {
+                            HStack {
+                                Label("洗衣机 · 微信扫码胖乖生活", systemImage: "washer.fill")
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundColor(Theme.secondary)
+                            }
+                            .font(.system(size: 14))
+                            .foregroundColor(Theme.ink)
+                        }
+                        Text("电费在完美校园 App 缴纳；洗衣机用微信扫码连接胖乖生活。")
+                            .font(.system(size: 12))
+                            .foregroundColor(Theme.secondary)
                     }
                     .padding(16)
                 }
