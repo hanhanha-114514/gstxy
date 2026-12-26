@@ -64,11 +64,11 @@ enum HTMLParser {
         let variants = [
             html,
             html.replacingOccurrences(
-                of: "<div[^>]*class=\"kbcontent1\"[^>]*>.*?</div>",
+                of: "(?s)<div[^>]*class=\"kbcontent1\"[^>]*>.*?</div>",
                 with: "", options: [.regularExpression, .caseInsensitive]
             ),
             html.replacingOccurrences(
-                of: "<div[^>]*class=\"kbcontent\"[^>]*>.*?</div>",
+                of: "(?s)<div[^>]*class=\"kbcontent\"[^>]*>.*?</div>",
                 with: "", options: [.regularExpression, .caseInsensitive]
             )
         ]
