@@ -218,7 +218,7 @@ struct ProfileView: View {
                             .foregroundColor(Theme.ink)
                         Button {
                             UIPasteboard.general.string = "完美校园"
-                            if let url = URL(string: "weixin://scanqrcode") { UIApplication.shared.open(url) }
+                            if let url = URL(string: "weixin://") { UIApplication.shared.open(url) }
                         } label: {
                             HStack {
                                 Label("电费缴纳 · 微信搜完美校园小程序", systemImage: "bolt.fill")
