@@ -33,7 +33,7 @@ struct TodayView: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 12)
-            .padding(.bottom, 96)
+            .padding(.bottom, 24)
         }
         .background(Theme.background)
         .refreshable { await store.refresh(session: session) }
@@ -108,7 +108,7 @@ struct WeekView: View {
                 ScrollView {
                     gridView
                         .padding(.horizontal, 12)
-                        .padding(.bottom, 96)
+                        .padding(.bottom, 24)
                 }
                 .refreshable { await store.refresh(session: session) }
             } else {
@@ -120,7 +120,7 @@ struct WeekView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 14)
-                .padding(.bottom, 96)
+                .padding(.bottom, 24)
             }
             .refreshable { await store.refresh(session: session) }
             }

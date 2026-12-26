@@ -37,7 +37,7 @@ struct GradesView: View {
                     PortalWebView(
                         url: URL(string: "https://jw.gdsty.edu.cn/jsxsd/kscj/cjcx_frm")!
                     )
-                    .padding(.bottom, 84)
+                    .padding(.bottom, 16)
                 }
             } else {
                 ScrollView {
@@ -84,7 +84,7 @@ struct GradesView: View {
                         }
                     }
                     .padding(.horizontal, 20)
-                    .padding(.bottom, 96)
+                    .padding(.bottom, 24)
                 }
                 .refreshable { await load() }
                 .overlay {
@@ -144,7 +144,7 @@ struct ExamView: View {
             PortalWebView(
                 url: URL(string: "https://jw.gdsty.edu.cn/jsxsd/framework/xsMain.jsp")!
             )
-            .padding(.bottom, 84)
+            .padding(.bottom, 16)
         }
         .background(Theme.background)
     }
@@ -241,7 +241,7 @@ struct ProfileView: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 12)
-            .padding(.bottom, 96)
+            .padding(.bottom, 24)
         }
         .background(Theme.background)
         .confirmationDialog("退出登录？", isPresented: $showLogoutConfirm, titleVisibility: .visible) {
