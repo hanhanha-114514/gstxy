@@ -163,6 +163,9 @@ struct TodayView: View {
         .alert("取件码", isPresented: $showPickupEdit) {
             TextField("例如 3-2-5012 菜鸟驿站", text: $pickupDraft)
             Button("保存") { pickupCodesRaw = pickupDraft }
+            Button("打开拼多多取件码") {
+                if let url = URL(string: "pinduoduo://") { UIApplication.shared.open(url) }
+            }
             Button("清空", role: .destructive) { pickupCodesRaw = "" }
             Button("取消", role: .cancel) {}
         } message: {
@@ -212,6 +215,13 @@ struct WeekView: View {
         VStack(spacing: 0) {
             header
             weekPicker
+            if let error = store.errorMessage {
+                Text(error)
+                    .font(.system(size: 12))
+                    .foregroundColor(.orange)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 6)
+            }
             Picker("视图", selection: $viewMode) {
                 Text("列表").tag("list")
                 Text("网格").tag("grid")
