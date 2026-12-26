@@ -357,3 +357,71 @@ struct ProfileView: View {
     }
 }
 
+
+struct LifeView: View {
+    private struct Item: Identifiable {
+        let id = UUID()
+        let name: String
+        let desc: String
+        let icon: String
+        let action: () -> Void
+    }
+    private func open(_ string: String) {
+        if let url = URL(string: string) { UIApplication.shared.open(url) }
+    }
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("生活")
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundColor(Theme.ink)
+                Text("广东生态工程职业学院 · 校园生活服务")
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.secondary)
+                ForEach(items) { item in
+                    GlassCard {
+                        HStack(spacing: 14) {
+                            Image(systemName: item.icon)
+                                .font(.system(size: 20))
+                                .foregroundColor(Theme.accent)
+                                .frame(width: 36, height: 36)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(item.name)
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundColor(Theme.ink)
+                                Text(item.desc)
+                                    .font(.system(size: 12))
+                                    .foregroundColor(Theme.secondary)
+                            }
+                            Spacer()
+                            Button("打开") { item.action() }
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(Theme.accent)
+                        }
+                        .padding(16)
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 24)
+        }
+        .background(Theme.background)
+    }
+    private var items: [Item] {
+        [
+            Item(name: "电费 · 完美校园", desc: "微信/支付宝小程序缴电费", icon: "bolt.fill") {
+                UIPasteboard.general.string = "完美校园"
+                open("weixin://")
+            },
+            Item(name: "洗衣机 · 胖乖生活", desc: "微信扫一扫连接洗衣机", icon: "washer.fill") { open("weixin://scanqrcode") },
+            Item(name: "热水 · 一合物联", desc: "微信扫一扫打开热水小程序", icon: "drop.fill") { open("weixin://scanqrcode") },
+            Item(name: "取件码 · 拼多多", desc: "打开拼多多查看取件码", icon: "shippingbox.fill") { open("pinduoduo://") },
+            Item(name: "学习通", desc: "课程、作业与签到", icon: "book.fill") { open("chaoxing://") },
+            Item(name: "第二课堂", desc: "二课活动与学分", icon: "person.2.fill") { open("weixin://") },
+            Item(name: "离校报备 · AIC", desc: "周末离校报备与审核状态", icon: "house.fill") {
+                open("https://aic.gdsty.edu.cn/xsgl/xs/login/login.aspx")
+            }
+        ]
+    }
+}
