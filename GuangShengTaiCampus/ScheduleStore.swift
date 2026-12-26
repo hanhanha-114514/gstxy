@@ -109,6 +109,9 @@ final class ScheduleStore: ObservableObject {
             lastUpdated = Date()
             saveCache()
             await NotificationManager.shared.reschedule(store: self)
+        } catch is CancellationError {
+            // A superseded refresh (e.g. view re-appeared) is not an error.
+            return
         } catch let error as JWError {
             if case .sessionExpired = error {
                 session.markSessionExpired()

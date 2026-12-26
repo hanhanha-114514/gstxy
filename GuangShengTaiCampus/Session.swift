@@ -100,6 +100,8 @@ struct JWClient {
         do {
             let (d, _) = try await session.data(for: request)
             data = d
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
         } catch {
             throw JWError.network(error.localizedDescription)
         }

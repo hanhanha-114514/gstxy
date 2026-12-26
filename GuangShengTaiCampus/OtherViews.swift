@@ -105,6 +105,8 @@ struct GradesView: View {
         do {
             grades = try await JWClient().fetchGrades()
             useWebFallback = false
+        } catch is CancellationError {
+            return
         } catch let error as JWError {
             if case .sessionExpired = error {
                 session.markSessionExpired()
