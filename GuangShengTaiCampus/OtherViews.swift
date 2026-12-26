@@ -425,3 +425,25 @@ struct LifeView: View {
         ]
     }
 }
+
+struct GradesExamView: View {
+    @State private var segment = 0
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("成绩考试", selection: $segment) {
+                Text("成绩").tag(0)
+                Text("考试").tag(1)
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 4)
+            if segment == 0 {
+                GradesView()
+            } else {
+                ExamView()
+            }
+        }
+        .background(Theme.background)
+    }
+}
