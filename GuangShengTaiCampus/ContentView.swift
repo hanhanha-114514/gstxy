@@ -24,12 +24,9 @@ struct ContentView: View {
                     ExamView()
                         .tabItem { Label("考试", systemImage: "pencil.and.list.clipboard") }
                         .tag(3)
-                    PluginsView()
-                        .tabItem { Label("插件", systemImage: "puzzlepiece.extension.fill") }
-                        .tag(4)
                     ProfileView()
                         .tabItem { Label("我的", systemImage: "person.crop.circle") }
-                        .tag(5)
+                        .tag(4)
                 }
                 .tint(Theme.accent)
                 .preferredColorScheme(appearanceMode == "dark" ? .dark : appearanceMode == "light" ? .light : nil)
