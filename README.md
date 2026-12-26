@@ -58,3 +58,5 @@ GuangShengTaiCampus/         SwiftUI 源码
 ```
 
 代码不含任何账号、密码、学号或个人信息。
+
+构建状态：GitHub Actions 自动编译未签名 IPA。
