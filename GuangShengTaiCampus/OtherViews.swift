@@ -156,6 +156,7 @@ struct ProfileView: View {
     @EnvironmentObject private var store: ScheduleStore
     @AppStorage(NotificationManager.enabledKey) private var remindersEnabled = true
     @AppStorage(NotificationManager.leadMinutesKey) private var leadMinutes = 30
+    @AppStorage("appearance.mode") private var appearanceMode: String = "system"
     @State private var showLogoutConfirm = false
 
     var body: some View {
@@ -179,6 +180,21 @@ struct ProfileView: View {
                     .font(.system(size: 14))
                     .foregroundColor(Theme.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                }
+
+                GlassCard {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("外观主题")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(Theme.ink)
+                        Picker("外观", selection: $appearanceMode) {
+                            Text("跟随系统").tag("system")
+                            Text("浅色").tag("light")
+                            Text("深色").tag("dark")
+                        }
+                        .pickerStyle(.segmented)
+                    }
                     .padding(16)
                 }
 
@@ -306,5 +322,76 @@ struct ProfileView: View {
         } message: {
             Text("将清除本机保存的教务登录会话，课表缓存保留。")
         }
+    }
+}
+
+struct PluginsView: View {
+    private struct Plugin: Identifiable {
+        let id = UUID()
+        let name: String
+        let desc: String
+        let icon: String
+        let action: () -> Void
+    }
+    private func open(_ string: String) {
+        if let url = URL(string: string) { UIApplication.shared.open(url) }
+    }
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("校园插件")
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundColor(Theme.ink)
+                Text("广东生态工程职业学院 · 已装插件")
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.secondary)
+                ForEach(plugins) { plugin in
+                    GlassCard {
+                        HStack(spacing: 14) {
+                            Image(systemName: plugin.icon)
+                                .font(.system(size: 20))
+                                .foregroundColor(Theme.accent)
+                                .frame(width: 36, height: 36)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(plugin.name)
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundColor(Theme.ink)
+                                Text(plugin.desc)
+                                    .font(.system(size: 12))
+                                    .foregroundColor(Theme.secondary)
+                            }
+                            Spacer()
+                            Button("打开") { plugin.action() }
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(Theme.accent)
+                        }
+                        .padding(16)
+                    }
+                }
+                Text("插件只跳转到对应服务，不读取你的密码与 Cookie。")
+                    .font(.system(size: 12))
+                    .foregroundColor(Theme.secondary)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 24)
+        }
+        .background(Theme.background)
+    }
+    private var plugins: [Plugin] {
+        [
+            Plugin(name: "完美校园 · 电费", desc: "微信/支付宝小程序缴电费", icon: "bolt.fill") {
+                UIPasteboard.general.string = "完美校园"
+                open("weixin://")
+            },
+            Plugin(name: "胖乖生活 · 洗衣机", desc: "微信扫一扫连接洗衣机", icon: "washer.fill") { open("weixin://scanqrcode") },
+            Plugin(name: "一合物联 · 热水", desc: "微信扫一扫打开热水小程序", icon: "drop.fill") { open("weixin://scanqrcode") },
+            Plugin(name: "拼多多 · 取件码", desc: "打开拼多多查看取件码", icon: "shippingbox.fill") { open("pinduoduo://") },
+            Plugin(name: "学习通", desc: "课程、作业与签到", icon: "book.fill") { open("chaoxing://") },
+            Plugin(name: "第二课堂", desc: "二课活动与学分（入口待确认）", icon: "person.2.fill") { open("weixin://") },
+            Plugin(name: "AIC 离校报备", desc: "周末离校报备与审核状态", icon: "house.fill") {
+                open("https://aic.gdsty.edu.cn/xsgl/xs/login/login.aspx")
+            }
+        ]
     }
 }

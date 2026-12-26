@@ -1,19 +1,27 @@
 import SwiftUI
+import UIKit
 
 /// Soft Frosted Glass palette: light grey-white, thin hairlines, flat.
 enum Theme {
-    static let background = Color(red: 0.955, green: 0.96, blue: 0.97)
-    static let ink = Color(red: 0.16, green: 0.18, blue: 0.21)
-    static let secondary = Color(red: 0.45, green: 0.48, blue: 0.53)
-    static let hairline = Color(red: 0.85, green: 0.87, blue: 0.89)
-    static let accent = Color(red: 0.30, green: 0.42, blue: 0.58)
+    private static func adaptive(light: (Double, Double, Double), dark: (Double, Double, Double)) -> Color {
+        Color(UIColor { trait in
+            let c = trait.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
+        })
+    }
+    static let background = adaptive(light: (0.955, 0.96, 0.97), dark: (0.07, 0.08, 0.10))
+    static let ink = adaptive(light: (0.16, 0.18, 0.21), dark: (0.93, 0.94, 0.96))
+    static let secondary = adaptive(light: (0.45, 0.48, 0.53), dark: (0.62, 0.65, 0.70))
+    static let hairline = adaptive(light: (0.85, 0.87, 0.89), dark: (0.25, 0.27, 0.30))
+    static let accent = adaptive(light: (0.30, 0.42, 0.58), dark: (0.55, 0.70, 0.90))
+    static let card = adaptive(light: (1, 1, 1), dark: (0.13, 0.14, 0.17))
 }
 
 struct GlassCard<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         content
-            .background(Color.white.opacity(0.62))
+            .background(Theme.card.opacity(0.62))
             .background(.ultraThinMaterial)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(

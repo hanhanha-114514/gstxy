@@ -4,6 +4,7 @@ struct ContentView: View {
     @EnvironmentObject private var session: SessionStore
     @EnvironmentObject private var store: ScheduleStore
     @State private var tab = 0
+    @AppStorage("appearance.mode") private var appearanceMode: String = "system"
 
     var body: some View {
         Group {
@@ -23,11 +24,15 @@ struct ContentView: View {
                     ExamView()
                         .tabItem { Label("考试", systemImage: "pencil.and.list.clipboard") }
                         .tag(3)
+                    PluginsView()
+                        .tabItem { Label("插件", systemImage: "puzzlepiece.extension.fill") }
+                        .tag(4)
                     ProfileView()
                         .tabItem { Label("我的", systemImage: "person.crop.circle") }
-                        .tag(4)
+                        .tag(5)
                 }
                 .tint(Theme.accent)
+                .preferredColorScheme(appearanceMode == "dark" ? .dark : appearanceMode == "light" ? .light : nil)
                 .task {
                     await store.refresh(session: session)
                 }
