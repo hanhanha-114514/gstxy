@@ -26,7 +26,7 @@ struct TodayView: View {
                         .foregroundColor(Theme.secondary)
                 }
                 if let updated = store.lastUpdated {
-                    Text("课表更新于 \(updated.formatted(date: .abbreviated, time: .shortened))，下拉刷新")
+                    Text("课表更新于 \(updated.formatted(date: .abbreviated, time: .shortened)) · 共 \(store.courses.count) 门课程，下拉刷新")
                         .font(.system(size: 11))
                         .foregroundColor(Theme.secondary)
                 }
@@ -110,6 +110,7 @@ struct WeekView: View {
         }
         .background(Theme.background)
         .onAppear { selectedWeek = store.currentWeek }
+        .onChange(of: store.currentWeek) { _, week in selectedWeek = week }
     }
 
     private var header: some View {

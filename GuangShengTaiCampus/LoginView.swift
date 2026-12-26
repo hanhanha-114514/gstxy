@@ -19,7 +19,23 @@ struct PortalWebView: UIViewRepresentable {
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
-        webView.load(URLRequest(url: url))
+        // Share the one login session: inject cookies saved from the login
+        // WebView / native requests before loading, so grades/exam pages
+        // do not ask to log in again.
+        let cookies = HTTPCookieStorage.shared.cookies ?? []
+        let store = config.websiteDataStore.httpCookieStore
+        if cookies.isEmpty {
+            webView.load(URLRequest(url: url))
+        } else {
+            let group = DispatchGroup()
+            for cookie in cookies {
+                group.enter()
+                store.setCookie(cookie) { group.leave() }
+            }
+            group.notify(queue: .main) {
+                webView.load(URLRequest(url: url))
+            }
+        }
         return webView
     }
 
