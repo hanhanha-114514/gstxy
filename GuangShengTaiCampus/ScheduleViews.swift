@@ -159,6 +159,7 @@ struct WeekView: View {
     }
 
     private var weekPicker: some View {
+        ScrollViewReader { proxy in
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(1...max(store.totalWeeks, 1), id: \.self) { week in
@@ -186,10 +187,16 @@ struct WeekView: View {
                                 )
                             )
                     }
+                    .id(week)
                 }
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
+        }
+        .onAppear { proxy.scrollTo(selectedWeek, anchor: .center) }
+        .onChange(of: selectedWeek) { _, week in
+            withAnimation { proxy.scrollTo(week, anchor: .center) }
+        }
         }
     }
 
