@@ -61,6 +61,38 @@ struct GradesView: View {
                                 )
                             }
                         }
+
+                        if !grades.isEmpty {
+                            let scores = grades.compactMap { Double($0.score) }
+                            let credits = grades.compactMap { Double($0.credit) }.reduce(0, +)
+                            let average = scores.isEmpty ? 0 : scores.reduce(0, +) / Double(scores.count)
+                            GlassCard {
+                                HStack(spacing: 0) {
+                                    VStack(spacing: 2) {
+                                        Text(String(format: "%.1f", average))
+                                            .font(.system(size: 22, weight: .semibold, design: .rounded))
+                                            .foregroundColor(Theme.ink)
+                                        Text("平均分").font(.system(size: 11)).foregroundColor(Theme.secondary)
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    VStack(spacing: 2) {
+                                        Text(String(format: "%.1f", credits))
+                                            .font(.system(size: 22, weight: .semibold, design: .rounded))
+                                            .foregroundColor(Theme.ink)
+                                        Text("总学分").font(.system(size: 11)).foregroundColor(Theme.secondary)
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    VStack(spacing: 2) {
+                                        Text("\(grades.count)")
+                                            .font(.system(size: 22, weight: .semibold, design: .rounded))
+                                            .foregroundColor(Theme.ink)
+                                        Text("课程门数").font(.system(size: 11)).foregroundColor(Theme.secondary)
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                }
+                                .padding(16)
+                            }
+                        }
                         ForEach(grades) { grade in
                             GlassCard {
                                 HStack(spacing: 12) {
