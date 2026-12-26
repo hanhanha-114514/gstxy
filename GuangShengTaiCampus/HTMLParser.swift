@@ -58,6 +58,36 @@ enum HTMLParser {
     /// name / teacher / weeks[periods] / location. Cross-period courses are
     /// repeated in adjacent rows and must be deduplicated.
     static func parseTimetable(_ html: String) -> TimetableResult {
+        // Each cell carries two divs (detailed + simple, toggled by the
+        // portal's 放大 checkbox). Try removing each variant and keep the
+        // parse with the most named courses.
+        let variants = [
+            html,
+            html.replacingOccurrences(
+                of: "<div[^>]*class=\"kbcontent1\"[^>]*>.*?</div>",
+                with: "", options: [.regularExpression, .caseInsensitive]
+            ),
+            html.replacingOccurrences(
+                of: "<div[^>]*class=\"kbcontent\"[^>]*>.*?</div>",
+                with: "", options: [.regularExpression, .caseInsensitive]
+            )
+        ]
+        var best: TimetableResult?
+        var bestScore = -1
+        for variant in variants {
+            let result = parseTimetableVariant(variant)
+            let score = result.courses.filter {
+                !$0.name.trimmingCharacters(in: .whitespaces).isEmpty && !$0.weeks.isEmpty
+            }.count
+            if score > bestScore {
+                bestScore = score
+                best = result
+            }
+        }
+        return best ?? parseTimetableVariant(html)
+    }
+
+    private static func parseTimetableVariant(_ html: String) -> TimetableResult {
         // Semester options: <option value="2026-2027-1" selected>
         var semesters: [String] = []
         var selected = ""
@@ -120,12 +150,27 @@ enum HTMLParser {
     private static func parseCourseChunk(
         _ chunk: String, weekday: Int, rowStart: Int, rowEnd: Int
     ) -> Course? {
+        // Detailed div anchors fields with title attributes; prefer those.
+        func titled(_ title: String) -> String {
+            for m in matches("<[^>]*title=\"\(title)\"[^>]*>(.*?)</[^>]+>", in: chunk) {
+                let text = cleanLines(stripTags(m[1])).joined(separator: " ")
+                if !text.isEmpty { return text }
+            }
+            return ""
+        }
+        let titledTeacher = titled("老师")
+        let titledWeeks = titled("周次\\(节次\\)")
+        let titledLocation = titled("教室")
+
         let lines = cleanLines(stripTags(chunk))
         guard let first = lines.first, !first.isEmpty else { return nil }
 
         var name = first
         var mark = ""
-        if name.hasSuffix("P") || name.hasSuffix("O") {
+        if name.hasSuffix(" P") || name.hasSuffix(" O") {
+            mark = String(name.suffix(1))
+            name = String(name.dropLast(2)).trimmingCharacters(in: .whitespaces)
+        } else if name.hasSuffix("P") || name.hasSuffix("O") {
             // Portal appends P (partial) / O (overall) reschedule marks.
             let base = String(name.dropLast())
             if !base.isEmpty {
@@ -156,6 +201,24 @@ enum HTMLParser {
             } else if location.isEmpty {
                 location = line
             }
+        }
+
+        if !titledTeacher.isEmpty { teacher = titledTeacher }
+        if !titledLocation.isEmpty { location = titledLocation }
+        if !titledWeeks.isEmpty {
+            weeksText = titledWeeks
+            weeks = parseWeeks(titledWeeks)
+            let periods = periodNumbers(from: bracketPart(titledWeeks))
+            if let s = periods.first, let e = periods.last {
+                startPeriod = s
+                endPeriod = e
+            }
+        }
+        // Name may be blank when simple+detailed divs concatenated oddly;
+        // fall back to the line right before the teacher line.
+        if name.trimmingCharacters(in: .whitespaces).isEmpty,
+           let idx = lines.firstIndex(of: teacher), idx > 0 {
+            name = lines[idx - 1]
         }
 
         return Course(

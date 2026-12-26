@@ -90,12 +90,28 @@ struct WeekView: View {
     @EnvironmentObject private var session: SessionStore
     @EnvironmentObject private var store: ScheduleStore
     @State private var selectedWeek: Int = 1
+    @AppStorage("schedule.viewMode") private var viewMode: String = "list"
     private let weekdayNames = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
 
     var body: some View {
         VStack(spacing: 0) {
             header
             weekPicker
+            Picker("视图", selection: $viewMode) {
+                Text("列表").tag("list")
+                Text("网格").tag("grid")
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 10)
+            if viewMode == "grid" {
+                ScrollView {
+                    gridView
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 96)
+                }
+                .refreshable { await store.refresh(session: session) }
+            } else {
             ScrollView {
                 VStack(spacing: 14) {
                     ForEach(1...7, id: \.self) { weekday in
@@ -107,6 +123,7 @@ struct WeekView: View {
                 .padding(.bottom, 96)
             }
             .refreshable { await store.refresh(session: session) }
+            }
         }
         .background(Theme.background)
         .onAppear { selectedWeek = store.currentWeek }
@@ -173,6 +190,71 @@ struct WeekView: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
+        }
+    }
+
+    /// Whole-week grid: rows are period blocks, columns Monday...Sunday.
+    private var gridView: some View {
+        let blocks: [(label: String, periods: ClosedRange<Int>)] = [
+            ("1-2", 1...2), ("3-4", 3...4), ("5-6", 5...6),
+            ("7-8", 7...8), ("9-10", 9...10), ("11-12", 11...12),
+            ("中午", 13...14)
+        ]
+        return VStack(spacing: 4) {
+            HStack(spacing: 4) {
+                Text("").frame(width: 30)
+                ForEach(1...7, id: \.self) { weekday in
+                    Text(String(weekdayNames[weekday - 1].suffix(1)))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(
+                            selectedWeek == store.currentWeek
+                                && weekday == ScheduleStore.weekdayIndex(of: Date())
+                                ? Theme.accent : Theme.secondary
+                        )
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            ForEach(blocks, id: \.label) { block in
+                HStack(alignment: .top, spacing: 4) {
+                    Text(block.label)
+                        .font(.system(size: 10))
+                        .foregroundColor(Theme.secondary)
+                        .frame(width: 30)
+                        .padding(.top, 6)
+                    ForEach(1...7, id: \.self) { weekday in
+                        let cell = store.courses(week: selectedWeek, weekday: weekday)
+                            .filter { block.periods.contains($0.startPeriod) }
+                        VStack(spacing: 3) {
+                            ForEach(cell) { course in
+                                VStack(spacing: 2) {
+                                    Text(course.name)
+                                        .font(.system(size: 10, weight: .medium))
+                                        .foregroundColor(Theme.ink)
+                                        .multilineTextAlignment(.center)
+                                    if !course.location.isEmpty {
+                                        Text(course.location)
+                                            .font(.system(size: 8))
+                                            .foregroundColor(Theme.secondary)
+                                            .multilineTextAlignment(.center)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 6)
+                                .padding(.horizontal, 2)
+                                .background(Theme.accent.opacity(0.12))
+                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            }
+                            if cell.isEmpty {
+                                Text("")
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                                    .background(Color.white.opacity(0.35))
+                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            }
         }
     }
 
