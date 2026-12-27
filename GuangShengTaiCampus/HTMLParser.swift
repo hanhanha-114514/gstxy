@@ -58,33 +58,17 @@ enum HTMLParser {
     /// name / teacher / weeks[periods] / location. Cross-period courses are
     /// repeated in adjacent rows and must be deduplicated.
     static func parseTimetable(_ html: String) -> TimetableResult {
-        // Each cell carries two divs (detailed + simple, toggled by the
-        // portal's 放大 checkbox). Try removing each variant and keep the
-        // parse with the most named courses.
-        let variants = [
-            html,
-            html.replacingOccurrences(
-                of: "(?s)<div[^>]*class=\"kbcontent1\"[^>]*>.*?</div>",
-                with: "", options: [.regularExpression, .caseInsensitive]
-            ),
-            html.replacingOccurrences(
-                of: "(?s)<div[^>]*class=\"kbcontent\"[^>]*>.*?</div>",
-                with: "", options: [.regularExpression, .caseInsensitive]
-            )
-        ]
-        var best: TimetableResult?
-        var bestScore = -1
-        for variant in variants {
-            let result = parseTimetableVariant(variant)
-            let score = result.courses.filter {
-                !$0.name.trimmingCharacters(in: .whitespaces).isEmpty && !$0.weeks.isEmpty
-            }.count
-            if score > bestScore {
-                bestScore = score
-                best = result
-            }
+        // Android-tested logic: remove only the simple kbcontent1 div,
+        // keep the detailed kbcontent div, parse once.
+        let cleaned = html.replacingOccurrences(
+            of: "(?s)<div[^>]*class=\"kbcontent1\"[^>]*>.*?</div>",
+            with: "", options: [.regularExpression, .caseInsensitive]
+        )
+        let result = parseTimetableVariant(cleaned)
+        if result.courses.contains(where: { !$0.name.trimmingCharacters(in: .whitespaces).isEmpty }) {
+            return result
         }
-        return best ?? parseTimetableVariant(html)
+        return parseTimetableVariant(html)
     }
 
     private static func parseTimetableVariant(_ html: String) -> TimetableResult {
