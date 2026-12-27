@@ -11,7 +11,12 @@ struct TodayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
-                if let error = store.errorMessage {
+                Text("第\(selectedWeek)周 · 共\(store.courses.count)门课 · 有课名\(store.courses.filter { !$0.name.trimmingCharacters(in: .whitespaces).isEmpty }.count)门")
+                .font(.system(size: 12))
+                .foregroundColor(Theme.secondary)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 6)
+            if let error = store.errorMessage {
                     GlassCard {
                         Label(error, systemImage: "wifi.exclamationmark")
                             .font(.system(size: 13))
@@ -293,7 +298,7 @@ struct WeekView: View {
                             selectedWeek = week
                         }
                     } label: {
-                        Text("\(week)")
+                        Text("第\(week)周")
                             .font(.system(size: 13, weight: week == selectedWeek ? .semibold : .regular))
                             .foregroundColor(week == selectedWeek ? .white : Theme.secondary)
                             .frame(width: 34, height: 34)

@@ -172,6 +172,13 @@ enum HTMLParser {
         guard let first = lines.first, !first.isEmpty else { return nil }
 
         var name = first
+        // If first line looks like weeks/periods, pick the longest
+        // Chinese line as the course name instead.
+        if name.contains("[") || name.range(of: "^[0-9]", options: .regularExpression) != nil {
+            if let candidate = lines.max(by: { $0.count < $1.count }) {
+                name = candidate
+            }
+        }
         var mark = ""
         if name.hasSuffix(" P") || name.hasSuffix(" O") {
             mark = String(name.suffix(1))
