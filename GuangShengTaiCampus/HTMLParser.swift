@@ -41,7 +41,9 @@ enum HTMLParser {
 
     static func cleanLines(_ text: String) -> [String] {
         text.components(separatedBy: "\n")
-            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .map { $0.replacingOccurrences(of: "\u{00A0}", with: " ")
+                     .replacingOccurrences(of: "&nbsp;", with: " ")
+                     .trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
     }
 
@@ -158,7 +160,8 @@ enum HTMLParser {
         var name = first
         // If first line looks like weeks/periods, pick the longest
         // Chinese line as the course name instead.
-        if name.contains("[") || name.range(of: "^[0-9]", options: .regularExpression) != nil {
+        if name.contains("[") || name.range(of: "^[0-9]", options: .regularExpression) != nil
+            || name.range(of: "[\\u4e00-\\u9fa5A-Za-z]", options: .regularExpression) == nil {
             if let candidate = lines.max(by: { $0.count < $1.count }) {
                 name = candidate
             }
