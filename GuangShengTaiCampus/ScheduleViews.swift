@@ -332,63 +332,77 @@ struct WeekView: View {
 
     /// Whole-week grid: rows are period blocks, columns Monday...Sunday.
     private var gridView: some View {
-        let blocks: [(label: String, periods: ClosedRange<Int>)] = [
-            ("1-2", 1...2), ("3-4", 3...4), ("5-6", 5...6),
-            ("7-8", 7...8), ("9-10", 9...10), ("11-12", 11...12),
-            ("中午", 13...14)
+        let blocks: [(label: String, time: String, periods: ClosedRange<Int>)] = [
+            ("1-2", "08:30\n09:50", 1...2), ("3-4", "10:20\n11:50", 3...4),
+            ("5-6", "14:10\n15:40", 5...6), ("7-8", "16:00\n17:30", 7...8),
+            ("9-10", "18:30\n20:00", 9...10), ("11-12", "20:10\n21:40", 11...12),
+            ("中午", "12:20\n13:50", 13...14)
         ]
+        let rowHeight: CGFloat = 72
         return VStack(spacing: 4) {
             HStack(spacing: 4) {
-                Text("").frame(width: 30)
+                Text("").frame(width: 44)
                 ForEach(1...7, id: \.self) { weekday in
                     Text(String(weekdayNames[weekday - 1].suffix(1)))
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(
-                            selectedWeek == store.currentWeek
-                                && weekday == ScheduleStore.weekdayIndex(of: Date())
-                                ? Theme.accent : Theme.secondary
-                        )
+                        .foregroundColor(Theme.secondary)
                         .frame(maxWidth: .infinity)
                 }
             }
-            ForEach(blocks, id: \.label) { block in
+            ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
                 HStack(alignment: .top, spacing: 4) {
-                    Text(block.label)
-                        .font(.system(size: 10))
-                        .foregroundColor(Theme.secondary)
-                        .frame(width: 30)
-                        .padding(.top, 6)
+                    VStack(spacing: 1) {
+                        Text(block.label).font(.system(size: 10, weight: .semibold))
+                        Text(block.time).font(.system(size: 8))
+                    }
+                    .foregroundColor(Theme.secondary)
+                    .frame(width: 44)
+                    .padding(.top, 6)
                     ForEach(1...7, id: \.self) { weekday in
-                        let cell = store.courses(week: selectedWeek, weekday: weekday)
-                            .filter { block.periods.contains($0.startPeriod) }
-                        VStack(spacing: 3) {
-                            ForEach(cell) { course in
-                                VStack(spacing: 2) {
-                                    Text(course.name)
-                                        .font(.system(size: 10, weight: .medium))
-                                        .foregroundColor(Theme.ink)
-                                        .multilineTextAlignment(.center)
-                                    if !course.location.isEmpty {
-                                        Text(course.location)
+                        let day = store.courses(week: selectedWeek, weekday: weekday)
+                        let starting = day.filter { block.periods.contains($0.startPeriod) }
+                        let continuing = day.contains {
+                            $0.startPeriod < block.periods.lowerBound
+                                && $0.endPeriod >= block.periods.lowerBound
+                        }
+                        ZStack(alignment: .top) {
+                            if starting.isEmpty && !continuing {
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(Color.white.opacity(0.35))
+                                    .frame(height: rowHeight)
+                            }
+                            VStack(spacing: 3) {
+                                ForEach(starting) { course in
+                                    let span = max(1, blocks.filter {
+                                        $0.periods.lowerBound >= block.periods.lowerBound
+                                            && $0.periods.lowerBound <= course.endPeriod
+                                    }.count)
+                                    VStack(spacing: 2) {
+                                        Text(course.name)
+                                            .font(.system(size: 10, weight: .medium))
+                                            .foregroundColor(Theme.ink)
+                                            .multilineTextAlignment(.center)
+                                        if !course.location.isEmpty {
+                                            Text(course.location)
+                                                .font(.system(size: 8))
+                                                .foregroundColor(Theme.secondary)
+                                                .multilineTextAlignment(.center)
+                                        }
+                                        Text(course.timeRangeText)
                                             .font(.system(size: 8))
                                             .foregroundColor(Theme.secondary)
-                                            .multilineTextAlignment(.center)
                                     }
-                                }
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 6)
-                                .padding(.horizontal, 2)
-                                .background(Theme.accent.opacity(0.12))
-                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            }
-                            if cell.isEmpty {
-                                Text("")
-                                    .frame(maxWidth: .infinity, minHeight: 44)
-                                    .background(Color.white.opacity(0.35))
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: rowHeight * CGFloat(span) + CGFloat(span - 1) * 4 - 12)
+                                    .padding(.vertical, 6)
+                                    .padding(.horizontal, 2)
+                                    .background(Theme.accent.opacity(0.12))
                                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                }
                             }
                         }
                         .frame(maxWidth: .infinity)
+                        .frame(height: rowHeight)
                     }
                 }
             }
