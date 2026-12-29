@@ -34,27 +34,30 @@ struct GlassCard<Content: View>: View {
 
 struct CourseRow: View {
     let course: Course
+
+    private var tint: Color { CoursePalette.color(for: course.name) }
+
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .center, spacing: 10) {
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                .fill(tint)
+                .frame(width: 3.5, height: 36)
+            VStack(alignment: .leading, spacing: 1) {
                 Text(course.startTimeText)
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
                     .foregroundColor(Theme.ink)
                 Text(course.endTimeText)
-                    .font(.system(size: 12, design: .rounded))
+                    .font(.system(size: 11, design: .rounded))
                     .foregroundColor(Theme.secondary)
             }
-            .frame(width: 48, alignment: .leading)
-
-            Rectangle()
-                .fill(Theme.hairline)
-                .frame(width: 0.8)
+            .frame(width: 46, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(course.name)
                         .font(.system(size: 15, weight: .medium))
                         .foregroundColor(Theme.ink)
+                        .lineLimit(2)
                     if !course.adjustMark.isEmpty {
                         Text(course.adjustMark == "P" ? "部分调课" : "整体调课")
                             .font(.system(size: 10, weight: .medium))
@@ -66,15 +69,16 @@ struct CourseRow: View {
                 }
                 HStack(spacing: 8) {
                     if !course.location.isEmpty {
-                        Label(course.location, systemImage: "mappin")
+                        Label(course.location, systemImage: "mappin.and.ellipse")
                     }
                     if !course.teacher.isEmpty {
                         Label(course.teacher, systemImage: "person")
                     }
                     Text(course.periodText)
                 }
-                .font(.system(size: 12))
+                .font(.system(size: 11))
                 .foregroundColor(Theme.secondary)
+                .lineLimit(1)
                 if course.hasLocalTimeCorrection {
                     Text("已按实际 10:00 上课修正（教务显示 10:20）")
                         .font(.system(size: 11))
@@ -83,7 +87,113 @@ struct CourseRow: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
+    }
+}
+
+/// Stable pastel colour per course name, so the same course keeps the same
+/// colour in the list and in the grid, in light and dark mode.
+enum CoursePalette {
+    private static let lightPalette: [(r: Double, g: Double, b: Double)] = [
+        (0.83, 0.89, 0.97), (0.83, 0.94, 0.88), (0.98, 0.90, 0.83), (0.97, 0.86, 0.89),
+        (0.89, 0.87, 0.96), (0.98, 0.95, 0.82), (0.84, 0.94, 0.95), (0.91, 0.92, 0.94)
+    ]
+    private static let darkPalette: [(r: Double, g: Double, b: Double)] = [
+        (0.17, 0.24, 0.36), (0.16, 0.29, 0.24), (0.36, 0.27, 0.17), (0.35, 0.20, 0.25),
+        (0.24, 0.21, 0.36), (0.31, 0.29, 0.16), (0.14, 0.29, 0.30), (0.24, 0.26, 0.30)
+    ]
+
+    static func color(for name: String) -> Color {
+        let index = abs(stableHash(name)) % lightPalette.count
+        return Color(UIColor { trait in
+            let pair = trait.userInterfaceStyle == .dark
+                ? darkPalette[index] : lightPalette[index]
+            return UIColor(red: pair.r, green: pair.g, blue: pair.b, alpha: 1)
+        })
+    }
+
+    private static func stableHash(_ text: String) -> Int {
+        var hash = 0
+        for scalar in text.unicodeScalars {
+            hash = (hash &* 31 &+ Int(scalar.value)) % 100_000
+        }
+        return hash
+    }
+}
+
+/// Course detail sheet shown when a block in the week grid is tapped.
+struct CourseDetailSheet: View {
+    let course: Course
+    @Environment(\.dismiss) private var dismiss
+
+    private var tint: Color { CoursePalette.color(for: course.name) }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(spacing: 12) {
+                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            .fill(tint)
+                            .frame(width: 6, height: 44)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(course.name)
+                                .font(.system(size: 19, weight: .semibold))
+                                .foregroundColor(Theme.ink)
+                            Text("\(course.timeRangeText) · \(course.periodText)")
+                                .font(.system(size: 12))
+                                .foregroundColor(Theme.secondary)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    GlassCard {
+                        VStack(spacing: 12) {
+                            detailRow("地点", course.location.isEmpty ? "未填写" : course.location)
+                            Divider().background(Theme.hairline)
+                            detailRow("教师", course.teacher.isEmpty ? "未填写" : course.teacher)
+                            Divider().background(Theme.hairline)
+                            detailRow("周次", course.weeksText.isEmpty ? "每周" : course.weeksText)
+                            if !course.adjustMark.isEmpty {
+                                Divider().background(Theme.hairline)
+                                detailRow(
+                                    "调课",
+                                    course.adjustMark == "P" ? "部分周次调课" : "整体调课"
+                                )
+                            }
+                        }
+                        .padding(16)
+                    }
+                    if course.hasLocalTimeCorrection {
+                        Text("已按实际 10:00 上课修正（教务显示 10:20）")
+                            .font(.system(size: 12))
+                            .foregroundColor(Theme.accent)
+                    }
+                }
+                .padding(20)
+            }
+            .background(Theme.background)
+            .navigationTitle("课程详情")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func detailRow(_ title: String, _ value: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text(title)
+                .font(.system(size: 13))
+                .foregroundColor(Theme.secondary)
+                .frame(width: 46, alignment: .leading)
+            Text(value)
+                .font(.system(size: 14))
+                .foregroundColor(Theme.ink)
+            Spacer(minLength: 0)
+        }
     }
 }
 

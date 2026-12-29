@@ -208,56 +208,89 @@ struct WeekView: View {
     @EnvironmentObject private var session: SessionStore
     @EnvironmentObject private var store: ScheduleStore
     @State private var selectedWeek: Int = 1
-    @AppStorage("schedule.viewMode") private var viewMode: String = "list"
+    @State private var selectedCourse: Course?
+    @AppStorage("schedule.viewMode") private var viewMode: String = "grid"
     private let weekdayNames = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            weekPicker
-                Text("第\(selectedWeek)周 · 共\(store.courses.count)门课 · 有课名\(store.courses.filter { !$0.name.trimmingCharacters(in: .whitespaces).isEmpty }.count)门")
-                .font(.system(size: 12))
-                .foregroundColor(Theme.secondary)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 6)
+            weekStrip
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("第 \(selectedWeek) 周")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(Theme.ink)
+                    Text("\(weekCourseCount) 门课程")
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.secondary)
+                }
+                Spacer()
+                Picker("视图", selection: $viewMode) {
+                    Text("列表").tag("list")
+                    Text("网格").tag("grid")
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 128)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 10)
+
             if let error = store.errorMessage {
                 Text(error)
                     .font(.system(size: 12))
                     .foregroundColor(.orange)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 20)
                     .padding(.bottom, 6)
             }
-            Picker("视图", selection: $viewMode) {
-                Text("列表").tag("list")
-                Text("网格").tag("grid")
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 20)
-            .padding(.bottom, 10)
+
             if viewMode == "grid" {
                 ScrollView {
-                    gridView
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 24)
+                    VStack(spacing: 14) {
+                        if store.courses.isEmpty {
+                            GlassCard {
+                                EmptyStateView(
+                                    icon: "calendar",
+                                    title: "还没有课表数据",
+                                    message: "下拉刷新从教务系统拉取课表。"
+                                )
+                            }
+                        } else {
+                            gridView
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 2)
+                    .padding(.bottom, 24)
                 }
                 .refreshable { await store.refresh(session: session) }
             } else {
-            ScrollView {
-                VStack(spacing: 14) {
-                    ForEach(1...7, id: \.self) { weekday in
-                        daySection(weekday: weekday)
+                ScrollView {
+                    VStack(spacing: 14) {
+                        ForEach(1...7, id: \.self) { weekday in
+                            daySection(weekday: weekday)
+                        }
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 14)
+                    .padding(.bottom, 24)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 14)
-                .padding(.bottom, 24)
-            }
-            .refreshable { await store.refresh(session: session) }
+                .refreshable { await store.refresh(session: session) }
             }
         }
         .background(Theme.background)
         .onAppear { selectedWeek = store.currentWeek }
         .onChange(of: store.currentWeek) { _, week in selectedWeek = week }
+        .sheet(item: $selectedCourse) { CourseDetailSheet(course: $0) }
+    }
+
+    /// Distinct course names in the selected week.
+    private var weekCourseCount: Int {
+        let names = store.courses
+            .filter { $0.weeks.isEmpty || $0.weeks.contains(selectedWeek) }
+            .map(\.name)
+        return Set(names).count
     }
 
     private var header: some View {
@@ -266,6 +299,17 @@ struct WeekView: View {
                 .font(.system(size: 28, weight: .semibold))
                 .foregroundColor(Theme.ink)
             Spacer()
+            if selectedWeek != store.currentWeek {
+                Button {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                        selectedWeek = store.currentWeek
+                    }
+                } label: {
+                    Text("回到本周")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(Theme.accent)
+                }
+            }
             if !store.semesters.isEmpty {
                 Menu {
                     ForEach(store.semesters, id: \.self) { sem in
@@ -279,134 +323,267 @@ struct WeekView: View {
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.system(size: 10))
                     }
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(Theme.accent)
                 }
+                .padding(.leading, 12)
             }
         }
         .padding(.horizontal, 20)
         .padding(.top, 12)
     }
 
-    private var weekPicker: some View {
+    private var weekStrip: some View {
         ScrollViewReader { proxy in
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(1...max(store.totalWeeks, 1), id: \.self) { week in
-                    Button {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                            selectedWeek = week
-                        }
-                    } label: {
-                        Text("第\(week)周")
-                            .font(.system(size: 13, weight: week == selectedWeek ? .semibold : .regular))
-                            .foregroundColor(week == selectedWeek ? .white : Theme.secondary)
-                            .frame(width: 34, height: 34)
-                            .background(
-                                Circle().fill(
-                                    week == selectedWeek
-                                        ? Theme.accent
-                                        : Color.white.opacity(0.55)
-                                )
-                            )
-                            .overlay(
-                                Circle().stroke(
-                                    week == store.currentWeek && week != selectedWeek
-                                        ? Theme.accent.opacity(0.6) : Theme.hairline,
-                                    lineWidth: 0.7
-                                )
-                            )
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(1...max(store.totalWeeks, 1), id: \.self) { week in
+                        weekChip(week: week)
+                            .id(week)
                     }
-                    .id(week)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 10)
+            }
+            .onAppear { proxy.scrollTo(selectedWeek, anchor: .center) }
+            .onChange(of: selectedWeek) { _, week in
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    proxy.scrollTo(week, anchor: .center)
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-        }
-        .onAppear { proxy.scrollTo(selectedWeek, anchor: .center) }
-        .onChange(of: selectedWeek) { _, week in
-            withAnimation { proxy.scrollTo(week, anchor: .center) }
-        }
         }
     }
 
-    /// Whole-week grid: rows are period blocks, columns Monday...Sunday.
-    private var gridView: some View {
-        let blocks: [(label: String, time: String, periods: ClosedRange<Int>)] = [
-            ("1-2", "08:30\n09:50", 1...2), ("3-4", "10:20\n11:50", 3...4),
-            ("5-6", "14:10\n15:40", 5...6), ("7-8", "16:00\n17:30", 7...8),
-            ("9-10", "18:30\n20:00", 9...10), ("11-12", "20:10\n21:40", 11...12),
-            ("中午", "12:20\n13:50", 13...14)
-        ]
-        let rowHeight: CGFloat = 72
-        return VStack(spacing: 4) {
-            HStack(spacing: 4) {
-                Text("").frame(width: 44)
-                ForEach(1...7, id: \.self) { weekday in
-                    Text(String(weekdayNames[weekday - 1].suffix(1)))
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(Theme.secondary)
-                        .frame(maxWidth: .infinity)
-                }
+    private func weekChip(week: Int) -> some View {
+        let isSelected = week == selectedWeek
+        let isCurrent = week == store.currentWeek
+        return Button {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                selectedWeek = week
             }
-            ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
-                HStack(alignment: .top, spacing: 4) {
-                    VStack(spacing: 1) {
-                        Text(block.label).font(.system(size: 10, weight: .semibold))
-                        Text(block.time).font(.system(size: 8))
-                    }
-                    .foregroundColor(Theme.secondary)
-                    .frame(width: 44)
-                    .padding(.top, 6)
-                    ForEach(1...7, id: \.self) { weekday in
-                        let day = store.courses(week: selectedWeek, weekday: weekday)
-                        let starting = day.filter { block.periods.contains($0.startPeriod) }
-                        let continuing = day.contains {
-                            $0.startPeriod < block.periods.lowerBound
-                                && $0.endPeriod >= block.periods.lowerBound
-                        }
-                        ZStack(alignment: .top) {
-                            if starting.isEmpty && !continuing {
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .fill(Color.white.opacity(0.35))
-                                    .frame(height: rowHeight)
-                            }
-                            VStack(spacing: 3) {
-                                ForEach(starting) { course in
-                                    let span = max(1, blocks.filter {
-                                        $0.periods.lowerBound >= block.periods.lowerBound
-                                            && $0.periods.lowerBound <= course.endPeriod
-                                    }.count)
-                                    VStack(spacing: 2) {
-                                        Text(course.name)
-                                            .font(.system(size: 10, weight: .medium))
-                                            .foregroundColor(Theme.ink)
-                                            .multilineTextAlignment(.center)
-                                        if !course.location.isEmpty {
-                                            Text(course.location)
-                                                .font(.system(size: 8))
-                                                .foregroundColor(Theme.secondary)
-                                                .multilineTextAlignment(.center)
-                                        }
-                                        Text(course.timeRangeText)
-                                            .font(.system(size: 8))
-                                            .foregroundColor(Theme.secondary)
-                                    }
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: rowHeight * CGFloat(span) + CGFloat(span - 1) * 4 - 12)
-                                    .padding(.vertical, 6)
-                                    .padding(.horizontal, 2)
-                                    .background(Theme.accent.opacity(0.12))
-                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                                }
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: rowHeight)
-                    }
+        } label: {
+            VStack(spacing: 0) {
+                Text("\(week)")
+                    .font(.system(
+                        size: 15, weight: isSelected ? .bold : .medium, design: .rounded
+                    ))
+                Text(isCurrent ? "本周" : "周")
+                    .font(.system(size: 9))
+            }
+            .foregroundColor(isSelected ? .white : (isCurrent ? Theme.accent : Theme.secondary))
+            .frame(width: 40, height: 44)
+            .background(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(
+                        isSelected
+                            ? AnyShapeStyle(Theme.accent)
+                            : AnyShapeStyle(
+                                isCurrent
+                                    ? Theme.accent.opacity(0.12)
+                                    : Theme.card.opacity(0.7)
+                            )
+                    )
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .stroke(
+                        isSelected
+                            ? Color.clear
+                            : (isCurrent ? Theme.accent.opacity(0.5) : Theme.hairline),
+                        lineWidth: 0.6
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Week grid
+
+    /// One time slot of the grid. 中午 (period 13-14) sits between 3-4 and 5-6,
+    /// so grid rows are not simply period pairs in numeric order.
+    private struct PeriodBlock: Identifiable {
+        let label: String
+        let periods: ClosedRange<Int>
+        var id: String { label }
+        var startText: String {
+            PeriodClock.text(minutes: PeriodClock.startMinutes(period: periods.lowerBound))
+        }
+    }
+
+    private static let periodBlocks: [PeriodBlock] = [
+        PeriodBlock(label: "1-2", periods: 1...2),
+        PeriodBlock(label: "3-4", periods: 3...4),
+        PeriodBlock(label: "中午", periods: 13...14),
+        PeriodBlock(label: "5-6", periods: 5...6),
+        PeriodBlock(label: "7-8", periods: 7...8),
+        PeriodBlock(label: "9-10", periods: 9...10),
+        PeriodBlock(label: "11-12", periods: 11...12)
+    ]
+
+    private let slotHeight: CGFloat = 62
+    private let slotSpacing: CGFloat = 3
+    private let timeColumnWidth: CGFloat = 38
+
+    private var gridHeight: CGFloat {
+        CGFloat(Self.periodBlocks.count) * slotHeight
+            + CGFloat(Self.periodBlocks.count - 1) * slotSpacing
+    }
+
+    /// Today's weekday column, 0 when another week is being viewed.
+    private var todayWeekday: Int {
+        selectedWeek == store.currentWeek ? ScheduleStore.weekdayIndex(of: Date()) : 0
+    }
+
+    /// Period number -> grid row index.
+    private func blockIndex(forPeriod period: Int) -> Int {
+        switch period {
+        case 13, 14:
+            return 2
+        default:
+            let row = (max(period, 1) - 1) / 2
+            return min(row <= 1 ? row : row + 1, Self.periodBlocks.count - 1)
+        }
+    }
+
+    /// Courses sharing the same start row, merged into one block.
+    private struct GridSlot: Identifiable {
+        let id: String
+        let startIndex: Int
+        let span: Int
+        let courses: [Course]
+    }
+
+    private func gridSlots(weekday: Int) -> [GridSlot] {
+        let dayCourses = store.courses(week: selectedWeek, weekday: weekday)
+        var grouped: [Int: [Course]] = [:]
+        for course in dayCourses {
+            grouped[blockIndex(forPeriod: course.startPeriod), default: []].append(course)
+        }
+        return grouped.keys.sorted().map { index in
+            let items = (grouped[index] ?? []).sorted { $0.startMinutes < $1.startMinutes }
+            let span = items.reduce(1) { partial, course in
+                let last = blockIndex(forPeriod: max(course.startPeriod, course.endPeriod))
+                return max(partial, min(last - index + 1, Self.periodBlocks.count - index))
+            }
+            return GridSlot(
+                id: "\(weekday)-\(index)", startIndex: index,
+                span: max(1, span), courses: items
+            )
+        }
+    }
+
+    private var gridView: some View {
+        VStack(spacing: 5) {
+            weekdayHeader
+            HStack(alignment: .top, spacing: slotSpacing) {
+                timeColumn
+                ForEach(1...7, id: \.self) { weekday in
+                    gridColumn(weekday: weekday)
                 }
             }
         }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 6)
+        .background(Theme.card.opacity(0.55))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Theme.hairline, lineWidth: 0.6)
+        )
+    }
+
+    private var weekdayHeader: some View {
+        HStack(spacing: slotSpacing) {
+            Color.clear.frame(width: timeColumnWidth, height: 1)
+            ForEach(1...7, id: \.self) { weekday in
+                VStack(spacing: 1) {
+                    Text(weekdayNames[weekday - 1])
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(weekday == todayWeekday ? Theme.accent : Theme.ink)
+                    Text(dateLabel(weekday))
+                        .font(.system(size: 9, design: .rounded))
+                        .foregroundColor(
+                            weekday == todayWeekday ? Theme.accent : Theme.secondary
+                        )
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.bottom, 2)
+    }
+
+    private var timeColumn: some View {
+        VStack(spacing: slotSpacing) {
+            ForEach(Self.periodBlocks) { block in
+                VStack(spacing: 0) {
+                    Text(block.label)
+                        .font(.system(size: 9, weight: .semibold, design: .rounded))
+                        .foregroundColor(Theme.secondary)
+                    Text(block.startText)
+                        .font(.system(size: 8, design: .rounded))
+                        .foregroundColor(Theme.secondary.opacity(0.75))
+                }
+                .frame(width: timeColumnWidth, height: slotHeight)
+            }
+        }
+    }
+
+    /// "12/29" under each weekday.
+    private func dateLabel(_ weekday: Int) -> String {
+        let cal = Calendar(identifier: .gregorian)
+        let date = store.date(forWeek: selectedWeek, weekday: weekday)
+        return "\(cal.component(.month, from: date))/\(cal.component(.day, from: date))"
+    }
+
+    private func gridColumn(weekday: Int) -> some View {
+        let slots = gridSlots(weekday: weekday)
+        let isToday = weekday == todayWeekday
+        return ZStack(alignment: .top) {
+            VStack(spacing: slotSpacing) {
+                ForEach(Self.periodBlocks) { _ in
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(isToday ? Theme.accent.opacity(0.07) : Theme.background.opacity(0.6))
+                        .frame(height: slotHeight)
+                }
+            }
+            ForEach(slots) { slot in
+                VStack(spacing: 1) {
+                    ForEach(slot.courses) { course in
+                        Text(course.name)
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundColor(Theme.ink)
+                            .lineLimit(3)
+                            .minimumScaleFactor(0.8)
+                            .multilineTextAlignment(.center)
+                        if !course.location.isEmpty {
+                            Text(course.location)
+                                .font(.system(size: 8))
+                                .foregroundColor(Theme.ink.opacity(0.65))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
+                    }
+                }
+                .padding(.horizontal, 2)
+                .padding(.vertical, 4)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .frame(
+                    height: CGFloat(slot.span) * slotHeight
+                        + CGFloat(slot.span - 1) * slotSpacing
+                )
+                .background(CoursePalette.color(for: slot.courses.first?.name ?? ""))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .onTapGesture {
+                    if let course = slot.courses.first {
+                        selectedCourse = course
+                    }
+                }
+                .offset(y: CGFloat(slot.startIndex) * (slotHeight + slotSpacing))
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: gridHeight, alignment: .top)
     }
 
     private func daySection(weekday: Int) -> some View {
@@ -416,7 +593,7 @@ struct WeekView: View {
             && weekday == ScheduleStore.weekdayIndex(of: Date())
         return GlassCard {
             VStack(alignment: .leading, spacing: 0) {
-                HStack {
+                HStack(spacing: 8) {
                     Text(weekdayNames[weekday - 1])
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundColor(isToday ? Theme.accent : Theme.ink)
@@ -426,19 +603,29 @@ struct WeekView: View {
                     if isToday {
                         Text("今天")
                             .font(.system(size: 10, weight: .medium))
-                            .foregroundColor(Theme.accent)
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(Capsule().fill(Theme.accent))
                     }
                     Spacer()
+                    if !dayCourses.isEmpty {
+                        Text("\(dayCourses.count) 节课")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.secondary)
+                    }
                 }
-                .padding(.bottom, 6)
+                .padding(.bottom, 8)
                 if dayCourses.isEmpty {
-                    Text("无课")
+                    Text(isToday ? "今天没有课，休息一下" : "这一天没有课")
                         .font(.system(size: 13))
                         .foregroundColor(Theme.secondary)
-                        .padding(.vertical, 6)
+                        .padding(.vertical, 4)
                 } else {
                     ForEach(Array(dayCourses.enumerated()), id: \.element.id) { index, course in
                         CourseRow(course: course)
+                            .contentShape(Rectangle())
+                            .onTapGesture { selectedCourse = course }
                         if index < dayCourses.count - 1 {
                             Divider().background(Theme.hairline)
                         }
