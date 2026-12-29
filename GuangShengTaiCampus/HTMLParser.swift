@@ -63,7 +63,7 @@ enum HTMLParser {
         // Android-tested logic: remove only the simple kbcontent1 div,
         // keep the detailed kbcontent div, parse once.
         let cleaned = html.replacingOccurrences(
-            of: "(?s)<div[^>]*class=\"kbcontent1\"[^>]*>.*?</div>",
+            of: "(?s)<div[^>]*class\\s*=\\s*[\"']?kbcontent1[^>]*>.*?</div>",
             with: "", options: [.regularExpression, .caseInsensitive]
         )
         let result = parseTimetableVariant(cleaned)
@@ -72,6 +72,11 @@ enum HTMLParser {
         }
         return parseTimetableVariant(html)
     }
+
+    /// Header tokens of the grid table, in Monday...Sunday order.
+    private static let weekdayTokens = [
+        "星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"
+    ]
 
     private static func parseTimetableVariant(_ html: String) -> TimetableResult {
         // Semester options: <option value="2026-2027-1" selected>
@@ -86,37 +91,61 @@ enum HTMLParser {
         var courses: [Course] = []
         var seen = Set<String>()
         var remark = ""
+        // Cell index -> weekday, taken from the 星期一...星期日 header row.
+        var weekdayColumns: [(weekday: Int, index: Int)] = []
+        var dataRowIndex = 0
 
         let rows = matches("<tr[^>]*>(.*?)</tr>", in: html)
         for row in rows {
             let cells = matches("<t[dh][^>]*>(.*?)</t[dh]>", in: row[1]).map { $0[1] }
             guard cells.count >= 2 else { continue }
+            let cellTexts = cells.map {
+                stripTags($0).trimmingCharacters(in: .whitespacesAndNewlines)
+            }
 
-            let firstText = stripTags(cells[0]).trimmingCharacters(in: .whitespacesAndNewlines)
-            if firstText.contains("备注") {
+            // Header row: which column holds which weekday.
+            let hasWeekdayHeader = cellTexts.dropFirst().contains { text in
+                weekdayTokens.contains { text.contains($0) }
+            }
+            if hasWeekdayHeader {
+                var mapping: [(weekday: Int, index: Int)] = []
+                for (index, text) in cellTexts.enumerated() {
+                    for (offset, token) in weekdayTokens.enumerated() where text.contains(token) {
+                        mapping.append((weekday: offset + 1, index: index))
+                        break
+                    }
+                }
+                if mapping.count >= 2 { weekdayColumns = mapping }
+                continue
+            }
+            if cellTexts[0].contains("备注") || cellTexts[0].contains("说明") {
                 remark = cleanLines(stripTags(row[1])).joined(separator: " ")
                 continue
             }
-            // Header row contains 星期一 etc. in later cells; first cell is 节次/时间.
-            // Only the first line holds period numbers (later lines are clock times).
-            let firstLine = cleanLines(firstText).first ?? ""
-            let rowPeriods = periodNumbers(from: firstLine)
-            guard let rowStart = rowPeriods.first else { continue }
-            let rowEnd = rowPeriods.last ?? rowStart
+            // Skip rows without any course content (spacers, footers).
+            guard cellTexts.dropFirst().contains(where: { !$0.isEmpty }) else { continue }
 
-            for weekday in 1...7 {
-                let idx = weekday // cells[0] is the period column
-                guard idx < cells.count else { break }
-                let cellHTML = cells[idx]
-                if stripTags(cellHTML).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    continue
-                }
+            dataRowIndex += 1
+            let rowRange = rowPeriodRange(from: cells[0], fallbackIndex: dataRowIndex)
+
+            // Columns follow the header when it was found, else assume
+            // cell 0 is 节次 and cells 1...7 are Monday...Sunday.
+            let columns: [(weekday: Int, index: Int)] = weekdayColumns.isEmpty
+                ? (1...7).map { (weekday: $0, index: $0) }
+                : weekdayColumns
+            for column in columns {
+                guard column.index < cells.count else { continue }
+                let cellHTML = cells[column.index]
+                if stripTags(cellHTML)
+                    .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { continue }
                 // Multiple courses in one cell are split by a dashed separator.
-                let chunks = cellHTML.components(separatedBy: "---------------------")
-                for chunk in chunks {
-                    guard let course = parseCourseChunk(
-                        chunk, weekday: weekday, rowStart: rowStart, rowEnd: rowEnd
+                for chunk in splitCourseChunks(cellHTML) {
+                    guard var course = parseCourseChunk(
+                        chunk, weekday: column.weekday,
+                        rowStart: rowRange.lowerBound, rowEnd: rowRange.upperBound
                     ) else { continue }
+                    course.name = course.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !course.name.isEmpty else { continue }
                     if seen.insert(course.id).inserted {
                         courses.append(course)
                     }
@@ -133,20 +162,96 @@ enum HTMLParser {
         )
     }
 
+    /// Split a cell holding several courses on its dashed separator.
+    static func splitCourseChunks(_ cellHTML: String) -> [String] {
+        guard let regex = try? NSRegularExpression(pattern: "[-—–]{3,}") else {
+            return [cellHTML]
+        }
+        let ns = cellHTML as NSString
+        var chunks: [String] = []
+        var cursor = 0
+        for match in regex.matches(in: cellHTML, range: NSRange(location: 0, length: ns.length)) {
+            chunks.append(ns.substring(
+                with: NSRange(location: cursor, length: match.range.location - cursor)
+            ))
+            cursor = match.range.location + match.range.length
+        }
+        chunks.append(ns.substring(from: cursor))
+        return chunks
+    }
+
+    /// Period range of a grid row, from the leading 节次 column.
+    /// Portal variants use "1-2节 08:30-09:50", "第一大节 / 08:30-09:50",
+    /// or only clock times, so several fallbacks are tried in order.
+    static func rowPeriodRange(from cellHTML: String, fallbackIndex: Int) -> ClosedRange<Int> {
+        let text = stripTags(cellHTML)
+        // Digits outside clock times are the period numbers.
+        let withoutClock = text.replacingOccurrences(
+            of: "[0-9]{1,2}\\s*[:：]\\s*[0-9]{2}", with: " ", options: .regularExpression
+        )
+        let numbers = periodNumbers(from: withoutClock)
+        if let first = numbers.first, let last = numbers.last {
+            return min(first, last)...max(first, last)
+        }
+        if let m = matches("第\\s*([一二三四五六七八九十]+)\\s*大节", in: text).first,
+           let ordinal = chineseNumber(m[1]), (1...7).contains(ordinal) {
+            return (2 * ordinal - 1)...(2 * ordinal)
+        }
+        if let m = matches("([0-9]{1,2})\\s*[:：]\\s*([0-9]{2})", in: text).first,
+           let hour = Int(m[1]), let minute = Int(m[2]) {
+            let clock = hour * 60 + minute
+            let nearest = (1...12).min {
+                abs(PeriodClock.startMinutes(period: $0) - clock)
+                    < abs(PeriodClock.startMinutes(period: $1) - clock)
+            } ?? 1
+            return nearest...nearest
+        }
+        let start = min(max(2 * fallbackIndex - 1, 1), 12)
+        return start...min(start + 1, 14)
+    }
+
+    /// 一...十二 as an integer.
+    static func chineseNumber(_ text: String) -> Int? {
+        let digits: [Character: Int] = [
+            "一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
+            "六": 6, "七": 7, "八": 8, "九": 9
+        ]
+        let chars = Array(text)
+        guard !chars.isEmpty else { return nil }
+        if chars.count == 1 {
+            if chars[0] == "十" { return 10 }
+            return digits[chars[0]]
+        }
+        if chars.count == 2 {
+            if chars[0] == "十", let unit = digits[chars[1]] { return 10 + unit }
+            if chars[1] == "十", let ten = digits[chars[0]] { return ten * 10 }
+        }
+        return nil
+    }
+
+    /// Text inside the element carrying title="老师" / title='老师'.
+    /// The portal is inconsistent about the quote style.
+    static func titled(_ title: String, in chunk: String) -> String {
+        let escaped = NSRegularExpression.escapedPattern(for: title)
+        let pattern = "<[^>]*title\\s*=\\s*[\"']" + escaped + "[\"'][^>]*>(.*?)</[^>]+>"
+        for m in matches(pattern, in: chunk) {
+            let text = cleanLines(stripTags(m[1])).joined(separator: " ")
+            if !text.isEmpty { return text }
+        }
+        return ""
+    }
+
+    private static func titleRange(_ title: String, in chunk: String) -> Range<String.Index>? {
+        chunk.range(of: "title=\"\(title)\"") ?? chunk.range(of: "title='\(title)'")
+    }
+
     private static func parseCourseChunk(
         _ chunk: String, weekday: Int, rowStart: Int, rowEnd: Int
     ) -> Course? {
-        // Detailed div anchors fields with title attributes; prefer those.
-        func titled(_ title: String) -> String {
-            for m in matches("<[^>]*title=\"\(title)\"[^>]*>(.*?)</[^>]+>", in: chunk) {
-                let text = cleanLines(stripTags(m[1])).joined(separator: " ")
-                if !text.isEmpty { return text }
-            }
-            return ""
-        }
-        let titledTeacher = titled("老师")
-        let titledWeeks = titled("周次\\(节次\\)")
-        let titledLocation = titled("教室")
+        var titledTeacher = titled("老师", in: chunk)
+        if titledTeacher.isEmpty { titledTeacher = titled("教师", in: chunk) }
+        let titledWeeks = titled("周次(节次)", in: chunk)
+        let titledLocation = titled("教室", in: chunk)
 
         var lines = cleanLines(stripTags(chunk))
         // Portal duplicates each cell's content (one shown, one hidden);
@@ -216,10 +321,16 @@ enum HTMLParser {
         }
         // Name is the text right before the title="老师" element.
         if !titledTeacher.isEmpty,
-           let range = chunk.range(of: "title=\"老师\"") {
-            let prefix = String(chunk[..<range.lowerBound])
+           let range = titleRange("老师", in: chunk) ?? titleRange("教师", in: chunk) {
+            var prefix = String(chunk[..<range.lowerBound])
+            // Cut the half-open tag ("<font ") that opens the teacher element,
+            // otherwise its tag name leaks into the course name.
+            if let tagStart = prefix.lastIndex(of: "<") {
+                prefix = String(prefix[..<tagStart])
+            }
             if let candidate = cleanLines(stripTags(prefix)).last,
-               !candidate.isEmpty, candidate != titledTeacher {
+               !candidate.isEmpty, candidate != titledTeacher,
+               candidate.range(of: "[\\u4e00-\\u9fa5A-Za-z]", options: .regularExpression) != nil {
                 name = candidate
             }
         }
