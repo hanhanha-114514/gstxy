@@ -13,6 +13,7 @@ final class ScheduleStore: ObservableObject {
     @Published var lastUpdated: Date?
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
+    @Published var profile: StudentProfile?
 
     private let client = JWClient()
     private let cacheFile = "timetable-cache.json"
@@ -27,6 +28,7 @@ final class ScheduleStore: ObservableObject {
         var savedAt: Date
         /// Monday of teaching week 1, calibrated from the portal label.
         var weekOneMonday: Date
+        var profile: StudentProfile?
     }
 
     private var weekOneMonday: Date = ScheduleStore.fallbackWeekOneMonday()
@@ -106,6 +108,7 @@ final class ScheduleStore: ObservableObject {
                 }
             }
             recalculateCurrentWeek()
+            if let fetched = await client.fetchProfile() { profile = fetched }
             lastUpdated = Date()
             saveCache()
             await NotificationManager.shared.reschedule(store: self)
@@ -138,7 +141,7 @@ final class ScheduleStore: ObservableObject {
         let cache = Cache(
             courses: courses, semesters: semesters, semester: semester,
             currentWeek: currentWeek, totalWeeks: totalWeeks, remark: remark,
-            savedAt: Date(), weekOneMonday: weekOneMonday
+            savedAt: Date(), weekOneMonday: weekOneMonday, profile: profile
         )
         if let data = try? JSONEncoder().encode(cache) {
             try? data.write(to: cacheURL, options: .atomic)
@@ -155,6 +158,7 @@ final class ScheduleStore: ObservableObject {
         remark = cache.remark
         lastUpdated = cache.savedAt
         weekOneMonday = cache.weekOneMonday
+        profile = cache.profile
     }
 }
 

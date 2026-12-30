@@ -79,11 +79,6 @@ struct CourseRow: View {
                 .font(.system(size: 11))
                 .foregroundColor(Theme.secondary)
                 .lineLimit(1)
-                if course.hasLocalTimeCorrection {
-                    Text("已按实际 10:00 上课修正（教务显示 10:20）")
-                        .font(.system(size: 11))
-                        .foregroundColor(Theme.accent)
-                }
             }
             Spacer(minLength: 0)
         }
@@ -162,11 +157,6 @@ struct CourseDetailSheet: View {
                             }
                         }
                         .padding(16)
-                    }
-                    if course.hasLocalTimeCorrection {
-                        Text("已按实际 10:00 上课修正（教务显示 10:20）")
-                            .font(.system(size: 12))
-                            .foregroundColor(Theme.accent)
                     }
                 }
                 .padding(20)
@@ -304,5 +294,39 @@ struct LiquidTabBar: View {
         }
         .frame(height: 56)
         .padding(.horizontal, 18)
+    }
+}
+
+/// Circular avatar: the chosen local photo, otherwise the nickname's first
+/// character on a tinted gradient (no photo upload, everything stays on device).
+struct AvatarView: View {
+    let image: UIImage?
+    let name: String
+    var size: CGFloat = 64
+
+    private var initial: String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "生" : String(trimmed.prefix(1))
+    }
+
+    var body: some View {
+        ZStack {
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                LinearGradient(
+                    colors: [Theme.accent, Theme.accent.opacity(0.55)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                )
+                Text(initial)
+                    .font(.system(size: size * 0.42, weight: .semibold))
+                    .foregroundColor(.white)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .overlay(Circle().stroke(Theme.hairline, lineWidth: 0.8))
     }
 }

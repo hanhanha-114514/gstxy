@@ -103,10 +103,10 @@ struct TodayView: View {
             HStack(spacing: 12) {
                 GlassCard {
                     VStack(alignment: .leading, spacing: 6) {
-                        Label("剩余电费", systemImage: "bolt.fill")
+                        Label("剩余电量", systemImage: "bolt.fill")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(Theme.secondary)
-                        Text(electricityBalance.isEmpty ? "未填写" : "¥\(electricityBalance)")
+                        Text(electricityBalance.isEmpty ? "未填写" : "\(electricityBalance) 度")
                             .font(.system(size: 20, weight: .semibold))
                             .foregroundColor(Theme.ink)
                         Text("完美校园查询后填入")
@@ -142,8 +142,8 @@ struct TodayView: View {
                 }
             }
         }
-        .alert("剩余电费", isPresented: $showElectricityEdit) {
-            TextField("例如 23.50", text: $electricityDraft)
+        .alert("剩余电量", isPresented: $showElectricityEdit) {
+            TextField("例如 23.5", text: $electricityDraft)
                 .keyboardType(.decimalPad)
             Button("保存") { electricityBalance = electricityDraft }
             Button("微信打开完美校园") {
@@ -158,7 +158,7 @@ struct TodayView: View {
             }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("完美校园有微信和支付宝小程序。点下面按钮会复制「完美校园」并打开对应 App，粘贴搜索进入缴费，查到余额后填在这里。")
+            Text("完美校园有微信和支付宝小程序。点下面按钮会复制「完美校园」并打开对应 App，粘贴搜索进入缴费，查到剩余电量（单位：度）后填在这里。")
         }
         .alert("取件码", isPresented: $showPickupEdit) {
             TextField("例如 3-2-5012 菜鸟驿站", text: $pickupDraft)

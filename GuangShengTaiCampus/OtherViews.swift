@@ -1,5 +1,7 @@
 import SwiftUI
 import UIKit
+import PhotosUI
+import UserNotifications
 
 /// Grades: native parse attempt first, embedded portal page as fallback
 /// (the grades list iframe path is not fully confirmed yet).
@@ -189,7 +191,21 @@ struct ProfileView: View {
     @AppStorage(NotificationManager.enabledKey) private var remindersEnabled = true
     @AppStorage(NotificationManager.leadMinutesKey) private var leadMinutes = 30
     @AppStorage("appearance.mode") private var appearanceMode: String = "system"
+    @AppStorage("profile.nickname") private var nickname = ""
     @State private var showLogoutConfirm = false
+    @State private var showNicknameEdit = false
+    @State private var nicknameDraft = ""
+    @State private var avatar: UIImage?
+    @State private var photoItem: PhotosPickerItem?
+    @State private var notificationsAllowed: Bool?
+
+    /// Nickname first, the portal's real name second, generic fallback last.
+    private var displayName: String {
+        let custom = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !custom.isEmpty { return custom }
+        if let name = store.profile?.name, !name.isEmpty { return name }
+        return "同学"
+    }
 
     var body: some View {
         ScrollView {
@@ -198,22 +214,7 @@ struct ProfileView: View {
                     .font(.system(size: 28, weight: .semibold))
                     .foregroundColor(Theme.ink)
 
-                GlassCard {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label("广东生态工程职业学院", systemImage: "building.columns")
-                        Label(
-                            store.semester.isEmpty ? "教务系统已登录" : "\(store.semester) 学期 · 第 \(store.currentWeek) 周",
-                            systemImage: "calendar"
-                        )
-                        Text("个人信息接口尚未确认，第一版不展示姓名学号；数据只保存在本机。")
-                            .font(.system(size: 12))
-                            .foregroundColor(Theme.secondary)
-                    }
-                    .font(.system(size: 14))
-                    .foregroundColor(Theme.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
-                }
+                profileCard
 
                 GlassCard {
                     VStack(alignment: .leading, spacing: 12) {
@@ -237,8 +238,14 @@ struct ProfileView: View {
                             .foregroundColor(Theme.ink)
                         Toggle("课前本地通知", isOn: $remindersEnabled)
                             .font(.system(size: 14))
-                            .onChange(of: remindersEnabled) { _, _ in
-                                Task { await NotificationManager.shared.reschedule(store: store) }
+                            .onChange(of: remindersEnabled) { _, enabled in
+                                Task {
+                                    if enabled {
+                                        _ = await NotificationManager.shared.requestAuthorization()
+                                    }
+                                    await NotificationManager.shared.reschedule(store: store)
+                                    await loadNotificationStatus()
+                                }
                             }
                         HStack {
                             Text("提前时间")
@@ -255,61 +262,26 @@ struct ProfileView: View {
                                 Task { await NotificationManager.shared.reschedule(store: store) }
                             }
                         }
-                    }
-                    .padding(16)
-                }
-
-                GlassCard {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("生活服务")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(Theme.ink)
-                        Button {
-                            UIPasteboard.general.string = "完美校园"
-                            if let url = URL(string: "weixin://") { UIApplication.shared.open(url) }
-                        } label: {
-                            HStack {
-                                Label("电费缴纳 · 微信搜完美校园小程序", systemImage: "bolt.fill")
+                        if notificationsAllowed == false {
+                            HStack(spacing: 6) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                Text("系统通知权限未开启，点此去设置")
                                 Spacer()
                                 Image(systemName: "chevron.right")
-                                    .foregroundColor(Theme.secondary)
                             }
-                            .font(.system(size: 14))
-                            .foregroundColor(Theme.ink)
-                        }
-                        Divider().background(Theme.hairline)
-                        Button {
-                            if let url = URL(string: "weixin://scanqrcode") {
-                                UIApplication.shared.open(url)
-                            }
-                        } label: {
-                            HStack {
-                                Label("洗衣机 · 微信扫码胖乖生活", systemImage: "washer.fill")
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .foregroundColor(Theme.secondary)
-                            }
-                            .font(.system(size: 14))
-                            .foregroundColor(Theme.ink)
-                        }
-                        Divider().background(Theme.hairline)
-                        Button {
-                            if let url = URL(string: "weixin://scanqrcode") {
-                                UIApplication.shared.open(url)
-                            }
-                        } label: {
-                            HStack {
-                                Label("热水 · 微信扫码一合物联小程序", systemImage: "drop.fill")
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .foregroundColor(Theme.secondary)
-                            }
-                            .font(.system(size: 14))
-                            .foregroundColor(Theme.ink)
-                        }
-                        Text("电费在完美校园微信/支付宝小程序缴纳（点电费会复制名称并打开微信，粘贴搜索）；洗衣机用微信扫码连接胖乖生活；热水用微信扫码打开一合物联小程序。")
                             .font(.system(size: 12))
-                            .foregroundColor(Theme.secondary)
+                            .foregroundColor(.orange)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                if let url = URL(string: UIApplication.openSettingsURLString) {
+                                    UIApplication.shared.open(url)
+                                }
+                            }
+                        } else if remindersEnabled {
+                            Text("已按当前课表排好未来 14 天的课前提醒")
+                                .font(.system(size: 11))
+                                .foregroundColor(Theme.secondary)
+                        }
                     }
                     .padding(16)
                 }
@@ -320,7 +292,7 @@ struct ProfileView: View {
                             Task { await store.refresh(session: session) }
                         } label: {
                             Label(
-                                store.isLoading ? "刷新中…" : "立即刷新课表",
+                                store.isLoading ? "刷新中…" : "刷新课表与个人信息",
                                 systemImage: "arrow.clockwise"
                             )
                             .font(.system(size: 14))
@@ -348,12 +320,155 @@ struct ProfileView: View {
             .padding(.bottom, 24)
         }
         .background(Theme.background)
+        .task {
+            avatar = AvatarStore.load()
+            await loadNotificationStatus()
+        }
+        .onChange(of: photoItem) { _, item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self),
+                   let image = UIImage(data: data) {
+                    AvatarStore.save(image)
+                    avatar = image
+                }
+            }
+        }
+        .alert("设置昵称", isPresented: $showNicknameEdit) {
+            TextField("昵称", text: $nicknameDraft)
+            Button("保存") {
+                nickname = nicknameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            Button("恢复为姓名", role: .destructive) { nickname = "" }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("昵称只在本机显示，不会上传到任何服务器。")
+        }
         .confirmationDialog("退出登录？", isPresented: $showLogoutConfirm, titleVisibility: .visible) {
             Button("退出", role: .destructive) { session.logout() }
             Button("取消", role: .cancel) {}
         } message: {
             Text("将清除本机保存的教务登录会话，课表缓存保留。")
         }
+    }
+
+    private var profileCard: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 14) {
+                    PhotosPicker(selection: $photoItem, matching: .images) {
+                        AvatarView(image: avatar, name: displayName)
+                            .overlay(alignment: .bottomTrailing) {
+                                Image(systemName: "camera.fill")
+                                    .font(.system(size: 9))
+                                    .foregroundColor(.white)
+                                    .padding(4)
+                                    .background(Circle().fill(Theme.accent))
+                                    .offset(x: 1, y: 1)
+                            }
+                    }
+                    .buttonStyle(.plain)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(displayName)
+                                .font(.system(size: 19, weight: .semibold))
+                                .foregroundColor(Theme.ink)
+                                .lineLimit(1)
+                            Button {
+                                nicknameDraft = nickname
+                                showNicknameEdit = true
+                            } label: {
+                                Image(systemName: "pencil")
+                                    .font(.system(size: 11))
+                                    .foregroundColor(Theme.accent)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        Text(profileSubtitle)
+                            .font(.system(size: 12))
+                            .foregroundColor(Theme.secondary)
+                            .lineLimit(2)
+                    }
+                }
+
+                Divider().background(Theme.hairline)
+
+                VStack(spacing: 10) {
+                    if let profile = store.profile {
+                        if !profile.studentID.isEmpty {
+                            infoRow("学号", profile.studentID)
+                        }
+                        if !profile.college.isEmpty {
+                            infoRow("学院", profile.college)
+                        }
+                        if !profile.major.isEmpty {
+                            infoRow("专业", profile.major)
+                        }
+                        if !profile.className.isEmpty {
+                            infoRow("班级", profile.className)
+                        }
+                        if !profile.grade.isEmpty {
+                            infoRow("年级", profile.grade)
+                        }
+                    }
+                    infoRow(
+                        "学期",
+                        store.semester.isEmpty
+                            ? "未同步" : "\(store.semester) · 第 \(store.currentWeek) 周"
+                    )
+                    if store.profile == nil {
+                        Text("教务个人信息未能读取，下拉刷新或重新登录后再试。")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    private var profileSubtitle: String {
+        guard let profile = store.profile else { return "广东生态工程职业学院" }
+        let parts = [profile.major, profile.className].filter { !$0.isEmpty }
+        return parts.isEmpty ? "广东生态工程职业学院" : parts.joined(separator: " · ")
+    }
+
+    private func infoRow(_ title: String, _ value: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Text(title)
+                .font(.system(size: 13))
+                .foregroundColor(Theme.secondary)
+                .frame(width: 44, alignment: .leading)
+            Text(value)
+                .font(.system(size: 14))
+                .foregroundColor(Theme.ink)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func loadNotificationStatus() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        notificationsAllowed = settings.authorizationStatus == .authorized
+            || settings.authorizationStatus == .provisional
+    }
+}
+
+/// Avatar photo is stored in Documents so it survives relaunch and stays local.
+private enum AvatarStore {
+    static var url: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("avatar.jpg")
+    }
+
+    static func load() -> UIImage? {
+        UIImage(contentsOfFile: url.path)
+    }
+
+    static func save(_ image: UIImage) {
+        guard let data = image.jpegData(compressionQuality: 0.85) else { return }
+        try? data.write(to: url, options: .atomic)
     }
 }
 

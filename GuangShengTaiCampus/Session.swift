@@ -138,6 +138,21 @@ struct JWClient {
         return nil
     }
 
+    /// Student info for the 我的 page. Tries the personal-info pages and the
+    /// main frame page; nil when none of them exposes the fields.
+    func fetchProfile() async -> StudentProfile? {
+        let paths = [
+            "/jsxsd/grxx/xsxx",
+            "/jsxsd/grxx/xsxx.do",
+            "/jsxsd/framework/xsMain.jsp"
+        ]
+        for path in paths {
+            guard let html = try? await fetchHTML(path: path) else { continue }
+            if let profile = HTMLParser.parseProfile(html) { return profile }
+        }
+        return nil
+    }
+
     /// Grades: the confirmed frame page contains the list in an iframe.
     /// Throws parseFailed when the structure is not recognised so the UI
     /// can fall back to the embedded web page.

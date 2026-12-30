@@ -396,6 +396,52 @@ enum HTMLParser {
         return nil
     }
 
+    // MARK: - Student profile
+
+    /// Personal-info page: the portal renders a label/value table, so labels
+    /// are matched instead of relying on a fixed column layout.
+    static func parseProfile(_ html: String) -> StudentProfile? {
+        let labels = ["姓名", "学号", "性别", "年级", "院系", "学院", "系部", "专业", "班级", "行政班"]
+        var fields: [String: String] = [:]
+
+        for row in matches("<tr[^>]*>(.*?)</tr>", in: html) {
+            let cells = matches("<t[dh][^>]*>(.*?)</t[dh]>", in: row[1]).map {
+                cleanLines(stripTags($0[1])).joined(separator: " ")
+            }
+            guard cells.count >= 2 else { continue }
+            for index in 0..<(cells.count - 1) {
+                let key = cells[index]
+                    .replacingOccurrences(of: "：", with: "")
+                    .replacingOccurrences(of: ":", with: "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                guard labels.contains(key), !cells[index + 1].isEmpty else { continue }
+                fields[key] = cells[index + 1]
+            }
+        }
+
+        // Fallback for pages that write "姓名：张三" as running text.
+        if fields.isEmpty {
+            let text = stripTags(html)
+            for label in labels {
+                for m in matches(label + "[：:]\\s*([^\\s<>]{1,20})", in: text) where !m[1].isEmpty {
+                    fields[label] = m[1]
+                    break
+                }
+            }
+        }
+
+        let profile = StudentProfile(
+            name: fields["姓名"] ?? "",
+            studentID: fields["学号"] ?? "",
+            college: fields["学院"] ?? fields["院系"] ?? fields["系部"] ?? "",
+            major: fields["专业"] ?? "",
+            className: fields["班级"] ?? fields["行政班"] ?? "",
+            grade: fields["年级"] ?? "",
+            gender: fields["性别"] ?? ""
+        )
+        return profile.isEmpty ? nil : profile
+    }
+
     // MARK: - Grades
 
     /// Find an iframe src inside a frame page (grades list lives in an iframe).

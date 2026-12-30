@@ -18,15 +18,8 @@ struct Course: Codable, Identifiable, Hashable {
         "\(name)|\(weekday)|\(startPeriod)-\(endPeriod)|\(weeksText)|\(teacher)|\(location)"
     }
 
-    /// Local correction: Tuesday 大学生创新创业教育 actually starts at 10:00,
-    /// while the portal still shows 10:20.
-    var hasLocalTimeCorrection: Bool {
-        weekday == 2 && startPeriod == 3 && name.contains("大学生创新创业教育")
-    }
-
     var startMinutes: Int {
-        if hasLocalTimeCorrection { return 10 * 60 }
-        return PeriodClock.startMinutes(period: startPeriod)
+        PeriodClock.startMinutes(period: startPeriod)
     }
 
     var endMinutes: Int {
@@ -41,16 +34,18 @@ struct Course: Codable, Identifiable, Hashable {
     }
 }
 
-/// Period -> clock mapping for this school (verified against the portal).
+/// Period -> clock mapping, taken from the school's 2026 级作息时间表:
+/// 上午 1-4 节 08:30-11:20, 中午 12:20-13:50, 下午 5-8 节 14:10-17:30,
+/// 晚上 9-12 节 18:30-21:40.
 enum PeriodClock {
     private static let starts: [Int: Int] = [
-        1: 8 * 60 + 30, 2: 9 * 60 + 20, 3: 10 * 60 + 20, 4: 11 * 60 + 10,
-        5: 14 * 60 + 10, 6: 15 * 60 + 0, 7: 16 * 60, 8: 16 * 60 + 50,
+        1: 8 * 60 + 30, 2: 9 * 60 + 10, 3: 10 * 60, 4: 10 * 60 + 40,
+        5: 14 * 60 + 10, 6: 15 * 60, 7: 16 * 60, 8: 16 * 60 + 50,
         9: 18 * 60 + 30, 10: 19 * 60 + 20, 11: 20 * 60 + 10, 12: 21 * 60,
         13: 12 * 60 + 20, 14: 13 * 60 + 10
     ]
     private static let ends: [Int: Int] = [
-        1: 9 * 60 + 10, 2: 9 * 60 + 50, 3: 11 * 60, 4: 11 * 60 + 50,
+        1: 9 * 60 + 10, 2: 9 * 60 + 50, 3: 10 * 60 + 40, 4: 11 * 60 + 20,
         5: 14 * 60 + 50, 6: 15 * 60 + 40, 7: 16 * 60 + 40, 8: 17 * 60 + 30,
         9: 19 * 60 + 10, 10: 20 * 60, 11: 20 * 60 + 50, 12: 21 * 60 + 40,
         13: 13 * 60, 14: 13 * 60 + 50
@@ -61,6 +56,22 @@ enum PeriodClock {
 
     static func text(minutes: Int) -> String {
         String(format: "%02d:%02d", minutes / 60, minutes % 60)
+    }
+}
+
+/// Student information read from the portal's personal-info page.
+struct StudentProfile: Codable, Hashable {
+    var name: String
+    var studentID: String
+    var college: String
+    var major: String
+    var className: String
+    var grade: String
+    var gender: String
+
+    var isEmpty: Bool {
+        name.isEmpty && studentID.isEmpty && college.isEmpty
+            && major.isEmpty && className.isEmpty
     }
 }
 

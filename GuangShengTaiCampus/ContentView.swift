@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 struct ContentView: View {
     @EnvironmentObject private var session: SessionStore
@@ -38,17 +37,5 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(appearanceMode == "dark" ? .dark : appearanceMode == "light" ? .light : nil)
-        .onAppear { applyAppearance() }
-        .onChange(of: appearanceMode) { _, _ in applyAppearance() }
-    }
-
-    private func applyAppearance() {
-        let style: UIUserInterfaceStyle = appearanceMode == "dark" ? .dark : appearanceMode == "light" ? .light : .unspecified
-        for scene in UIApplication.shared.connectedScenes {
-            guard let windowScene = scene as? UIWindowScene else { continue }
-            for window in windowScene.windows {
-                window.overrideUserInterfaceStyle = style
-            }
-        }
     }
 }
