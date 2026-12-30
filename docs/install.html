@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>安装页 · 广生态校园</title>
+  <meta name="description" content="广生态校园 Android / iOS 安装步骤、首次登录说明与常见问题。" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./">
+        <span class="logo-mark"></span>
+        <span class="name">广生态校园</span>
+      </a>
+      <nav class="site-nav">
+        <a href="./">软件介绍</a>
+        <a href="releases.html">发布页</a>
+        <a href="install.html">安装页</a>
+        <a href="about.html">关于</a>
+        <button class="theme-toggle" type="button">夜间模式</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap page-head">
+      <div class="kicker">Install</div>
+      <h1>安装页</h1>
+      <p>Android 装 APK，两分钟搞定；iOS 需要先签名。下面按设备分别写了步骤，照着点就行。</p>
+    </div>
+
+    <section class="section" style="padding-top: 26px;">
+      <div class="wrap">
+        <div class="grid-2">
+          <div class="card reveal">
+            <div class="icon-chip">A</div>
+            <h3>Android（推荐，最简单）</h3>
+            <p>系统要求 Android 8.0 及以上。下载 APK 后允许一次「安装未知应用」，之后直接安装即可。</p>
+            <div class="dl-row">
+              <a class="btn btn-primary btn-sm" href="https://github.com/hanhanha-114514/guang-sheng-tai-campus/actions/workflows/android.yml" target="_blank" rel="noopener">下载 APK</a>
+            </div>
+          </div>
+          <div class="card reveal">
+            <div class="icon-chip">i</div>
+            <h3>iOS（需要自己签名）</h3>
+            <p>提供的是未签名 IPA。用 AltStore、SideStore 或 Sideloadly 的免费 Apple ID 重签后即可安装，证书 7 天需要续一次。</p>
+            <div class="dl-row">
+              <a class="btn btn-primary btn-sm" href="https://github.com/hanhanha-114514/guang-sheng-tai-campus/actions/workflows/build.yml" target="_blank" rel="noopener">下载 IPA</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 0;">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="kicker">Android</div>
+          <h2>安卓安装步骤</h2>
+        </div>
+        <ol class="steps reveal">
+          <li><b>下载安装包。</b>打开发布页里的 Android 构建链接，选择最新一次成功构建，在页面底部下载 <code>GuangShengTaiCampus-android-apk</code> 压缩包并解压，得到 <code>.apk</code> 文件。</li>
+          <li><b>允许安装未知来源应用。</b>点击 APK 后，如果系统提示「出于安全考虑，禁止安装未知应用」，点「设置」→ 打开对应浏览器或文件管理器的「允许安装应用」开关。</li>
+          <li><b>安装并打开。</b>返回继续安装，完成后桌面会出现「广生态校园」图标。首次打开会请求通知权限，允许后才能收到课前提醒。</li>
+          <li><b>登录教务。</b>输入学号、密码和验证码。验证码看不清就点图片刷新，或者点下面的「网页登录」直接在学校页面里登录。</li>
+          <li><b>等待课表加载。</b>登录成功后会自动拉取本周课表和个人信息，右上角可以随时手动刷新。</li>
+        </ol>
+        <div class="note reveal">
+          如果提示「应用未安装」或「解析包出现问题」，多半是下载不完整：重新下载一次完整 APK；确认系统版本不低于 Android 8.0；
+          部分品牌手机需要在「手机管家 / 安全中心」里临时关闭纯净模式。
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 0;">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="kicker">iOS</div>
+          <h2>iPhone 安装步骤</h2>
+          <p>苹果不允许安装来路不明的应用，所以必须用你自己的 Apple ID 重新签名，这一步躲不过。</p>
+        </div>
+        <ol class="steps reveal">
+          <li><b>准备电脑。</b>Windows 用 Sideloadly，macOS 用 AltStore 或 SideStore，先安装好对应的客户端。</li>
+          <li><b>下载 IPA。</b>在发布页下载 <code>GuangShengTaiCampus-unsigned-ipa</code>，解压得到 <code>.ipa</code> 文件。</li>
+          <li><b>用 Apple ID 签名安装。</b>把手机连上电脑，在工具里选择这个 IPA，输入你的 Apple ID，等待签名并推送到手机。</li>
+          <li><b>信任开发者证书。</b>打开「设置 → 通用 → VPN 与设备管理」，找到你的 Apple ID，点「信任」。</li>
+          <li><b>打开 App 登录。</b>首次启动如果提示「不受信任的开发者」，回到上一步重新信任即可。免费证书 7 天后过期，重新用工具签名一次就行。</li>
+        </ol>
+        <div class="note reveal">
+          如果你有付费开发者账号或企业签名，直接用对应渠道安装会更省事；App 本身不依赖任何第三方服务。
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 0;">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="kicker">首次登录</div>
+          <h2>登录只需要一次</h2>
+        </div>
+        <div class="grid-3">
+          <div class="card reveal">
+            <h3>1. 输入学号与密码</h3>
+            <p>和教务系统网页上完全一致。App 不保存密码，只保存登录成功后的会话 Cookie。</p>
+          </div>
+          <div class="card reveal">
+            <h3>2. 填验证码</h3>
+            <p>点验证码图片可以刷新。实在看不清就用「网页登录」，在学校页面上登录成功后会自动回到 App。</p>
+          </div>
+          <div class="card reveal">
+            <h3>3. 自动拉课表</h3>
+            <p>登录成功后会立即拉取课表、当前周次和个人信息；之后断网也能看到上次的缓存。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 0;">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="kicker">权限</div>
+          <h2>App 只用两个权限</h2>
+        </div>
+        <table class="table reveal">
+          <thead>
+            <tr><th>权限</th><th>用途</th><th>可以拒绝吗</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>网络访问</td>
+              <td>访问学校教务系统，拉取课表、成绩与个人信息</td>
+              <td>不可以，否则无法登录</td>
+            </tr>
+            <tr>
+              <td>通知</td>
+              <td>课前本地提醒（15 / 30 / 45 / 60 分钟）</td>
+              <td>可以，只影响提醒</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="note reveal" style="margin-top: 16px;">
+          App 不读取通讯录、相册、位置和短信，也没有后台自启动逻辑；提醒由系统闹钟触发。
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 0;">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="kicker">常见问题</div>
+          <h2>装不上、登不进去怎么办</h2>
+        </div>
+        <details class="faq reveal">
+          <summary>Android 提示「解析包出现问题」</summary>
+          <p>多为下载不完整或系统版本过低。重新下载完整 APK，确认系统为 Android 8.0 以上；如果手机开了「纯净模式」，先临时关闭再安装。</p>
+        </details>
+        <details class="faq reveal">
+          <summary>登录一直提示「账号或密码错误」</summary>
+          <p>先在电脑浏览器登录一次教务系统，确认账号密码本身没问题。如果电脑能登、App 不能，请改用「网页登录」——这条路走的是学校页面本身，成功率最高。</p>
+        </details>
+        <details class="faq reveal">
+          <summary>课表是空的 / 一直转圈</summary>
+          <p>学校域名对境外网络不通，请切换到国内网络或校园网后，在右上角点刷新。若仍为空，说明该学期课表还没发布。</p>
+        </details>
+        <details class="faq reveal">
+          <summary>iOS 装完打不开，提示「不受信任的开发者」</summary>
+          <p>到「设置 → 通用 → VPN 与设备管理」里信任你的 Apple ID 证书。证书 7 天过期后应用会闪退，用原来的工具重新签名一次即可。</p>
+        </details>
+        <details class="faq reveal">
+          <summary>收不到上课提醒</summary>
+          <p>检查系统设置里是否允许本应用发送通知，并确认「我的 → 上课提醒」是打开的。部分品牌手机需要在电池优化里把本应用设为「不限制」，否则闹钟可能被延迟。</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>© <span data-year></span> 广生态校园 · 学生自制，非学校官方应用</div>
+      <div class="links">
+        <a href="./">软件介绍</a>
+        <a href="releases.html">发布页</a>
+        <a href="install.html">安装页</a>
+        <a href="about.html">关于</a>
+        <a href="https://github.com/hanhanha-114514/guang-sheng-tai-campus" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>关于 · 广生态校园</title>
+  <meta name="description" content="广生态校园的项目背景、数据处理方式、技术实现与联系方式。" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./">
+        <span class="logo-mark"></span>
+        <span class="name">广生态校园</span>
+      </a>
+      <nav class="site-nav">
+        <a href="./">软件介绍</a>
+        <a href="releases.html">发布页</a>
+        <a href="install.html">安装页</a>
+        <a href="about.html">关于</a>
+        <button class="theme-toggle" type="button">夜间模式</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap page-head">
+      <div class="kicker">About</div>
+      <h1>关于</h1>
+      <p>一个学生自己写的课表与校园生活小工具，解决的是我们宿舍每天都在抱怨的那几件小事。</p>
+    </div>
+
+    <section class="section" style="padding-top: 26px;">
+      <div class="wrap">
+        <div class="grid-2">
+          <div class="card reveal">
+            <h3>这是什么</h3>
+            <p>
+              广生态校园是一个面向广东生态工程职业学院学生的课表助手。它不提供任何学校账号服务，
+              也不替代教务系统，只是把「查课表、看成绩、赶下一节课」这件事变得顺手一点。
+            </p>
+            <p style="margin-top: 10px;">
+              它不是学校官方应用，功能与数据以教务系统为准；课程调整请以任课老师和学院通知为准。
+            </p>
+          </div>
+          <div class="card reveal">
+            <h3>为什么只做这几个功能</h3>
+            <p>
+              课表类应用最容易做加法：社交、二手、社团、打卡、积分……我们只保留了每天真的会点开的部分。
+              少一个功能，就少一份维护成本，也少一份隐私负担。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 0;">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="kicker">数据与隐私</div>
+          <h2>数据只在你自己的手机里</h2>
+          <p>没有服务器、没有账号体系、没有埋点统计。</p>
+        </div>
+        <div class="grid-3">
+          <div class="card reveal">
+            <div class="icon-chip">1</div>
+            <h3>不保存密码</h3>
+            <p>登录时密码只用于驱动学校自己的登录表单，提交后即丢弃。App 本地只保存教务系统发回的会话 Cookie。</p>
+          </div>
+          <div class="card reveal">
+            <div class="icon-chip">2</div>
+            <h3>不经过第三方</h3>
+            <p>所有请求直达学校域名，没有中转服务器，不会把你的课表或成绩上传到任何其他地方。</p>
+          </div>
+          <div class="card reveal">
+            <div class="icon-chip">3</div>
+            <h3>随时可清除</h3>
+            <p>「我的 → 退出登录」会清除会话 Cookie；卸载 App 会一并删除本地缓存的课表、昵称与偏好设置。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 0;">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="kicker">技术实现</div>
+          <h2>两端原生，一套逻辑</h2>
+        </div>
+        <table class="table reveal">
+          <thead>
+            <tr><th>部分</th><th>实现</th><th>说明</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>iOS</td>
+              <td>Swift + SwiftUI</td>
+              <td>隐藏 WKWebView 驱动学校登录表单，URLSession 拉取并解析教务页面</td>
+            </tr>
+            <tr>
+              <td>Android</td>
+              <td>Kotlin + Jetpack Compose</td>
+              <td>隐藏 WebView 驱动登录，HttpURLConnection + 本地 Cookie 拉取课表</td>
+            </tr>
+            <tr>
+              <td>解析</td>
+              <td>正则 + 字符串处理</td>
+              <td>针对强智教务的表格结构，处理跨节合并、单双周、调课标记与多课同格</td>
+            </tr>
+            <tr>
+              <td>构建</td>
+              <td>GitHub Actions</td>
+              <td>每次推送自动编译 iOS 未签名 IPA 与 Android APK</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="note reveal" style="margin-top: 16px;">
+          源码公开在
+          <a href="https://github.com/hanhanha-114514/guang-sheng-tai-campus" target="_blank" rel="noopener" style="color: var(--accent);">GitHub</a>，
+          欢迎提 Issue 或直接改。
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 0;">
+      <div class="wrap">
+        <div class="grid-2">
+          <div class="card reveal">
+            <h3>反馈与建议</h3>
+            <p>发现课表解析不对、登录失败、或者想要一个小功能，直接在 GitHub 仓库提 Issue，写清机型、系统版本和现象即可。</p>
+            <div class="dl-row">
+              <a class="btn btn-ghost btn-sm" href="https://github.com/hanhanha-114514/guang-sheng-tai-campus/issues" target="_blank" rel="noopener">提交 Issue</a>
+            </div>
+          </div>
+          <div class="card reveal">
+            <h3>免责声明</h3>
+            <p>本项目为非官方学生作品，与学校及其教务系统服务商无隶属关系。使用本应用产生的任何后果由使用者自行承担；请勿用于商业用途或大规模抓取教务数据。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top: 0;">
+      <div class="wrap">
+        <div class="card reveal">
+          <h3>致谢</h3>
+          <p>
+            感谢每一位帮忙测试、反馈课表解析错误的同学；也感谢学校教务系统把页面结构保持了这么多年没大改，
+            让一个小小的解析器能一直用下去。
+          </p>
+          <p style="margin-top: 12px; color: var(--ink-soft);">广生态校园 1.0 · 2026</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>© <span data-year></span> 广生态校园 · 学生自制，非学校官方应用</div>
+      <div class="links">
+        <a href="./">软件介绍</a>
+        <a href="releases.html">发布页</a>
+        <a href="install.html">安装页</a>
+        <a href="about.html">关于</a>
+        <a href="https://github.com/hanhanha-114514/guang-sheng-tai-campus" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

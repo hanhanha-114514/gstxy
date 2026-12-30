@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>发布页 · 广生态校园</title>
+  <meta name="description" content="广生态校园各平台版本、更新日志与安装包下载入口。" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./">
+        <span class="logo-mark"></span>
+        <span class="name">广生态校园</span>
+      </a>
+      <nav class="site-nav">
+        <a href="./">软件介绍</a>
+        <a href="releases.html">发布页</a>
+        <a href="install.html">安装页</a>
+        <a href="about.html">关于</a>
+        <button class="theme-toggle" type="button">夜间模式</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap page-head">
+      <div class="kicker">Releases</div>
+      <h1>发布页</h1>
+      <p>每个版本都由 GitHub Actions 自动构建：iOS 产出未签名 IPA，Android 产出可直接侧载的 APK。</p>
+    </div>
+
+    <section class="section" style="padding-top: 30px;">
+      <div class="wrap">
+        <div class="release reveal">
+          <div class="release-top">
+            <h3>v1.0.0</h3>
+            <span class="tag green">当前版本</span>
+            <span class="tag muted">2026-12-30</span>
+          </div>
+          <div class="meta">首个可用版本 · iOS 与 Android 双端</div>
+
+          <ul class="changelog">
+            <li>全新课表：周次横条、列表 / 网格双视图、跨节课程合并、按课程名稳定配色</li>
+            <li>今日页：最近一节课、剩余电量、快递取件码，一屏看完</li>
+            <li>成绩页：平均分、总学分、课程门数自动汇总；解析失败时可切教务原页面</li>
+            <li>登录改为驱动学校真实表单，修复「密码正确却提示账号或密码错误」</li>
+            <li>修复深色模式开关无效的问题，深浅色覆盖窗口与系统栏</li>
+            <li>个人信息解析修复，避免把家庭成员的「与本人的关系」误当成姓名</li>
+            <li>上课提醒：课前 15 / 30 / 45 / 60 分钟本地通知</li>
+            <li>生活服务：电费、洗衣机、热水、取件码、学习通、第二课堂、离校报备</li>
+            <li>新增 Android 版（Kotlin + Jetpack Compose），功能与 iOS 对齐</li>
+          </ul>
+
+          <div class="dl-row">
+            <a class="btn btn-primary btn-sm" href="https://github.com/hanhanha-114514/guang-sheng-tai-campus/actions/workflows/android.yml" target="_blank" rel="noopener">Android APK</a>
+            <a class="btn btn-primary btn-sm" href="https://github.com/hanhanha-114514/guang-sheng-tai-campus/actions/workflows/build.yml" target="_blank" rel="noopener">iOS IPA（未签名）</a>
+            <a class="btn btn-ghost btn-sm" href="install.html">安装说明</a>
+          </div>
+
+          <div class="note">
+            安装包在 GitHub Actions 的 Artifacts 里：打开上面的链接，选择最新一次绿色构建，页面底部下载
+            <b>GuangShengTaiCampus-android-apk</b>（Android）或 <b>GuangShengTaiCampus-unsigned-ipa</b>（iOS）。
+            GitHub 的 Artifacts 需要登录账号，且默认保留 90 天。
+          </div>
+        </div>
+
+        <div class="release reveal" style="margin-top: 16px;">
+          <div class="release-top">
+            <h3>版本对照</h3>
+          </div>
+          <table class="table">
+            <thead>
+              <tr><th>平台</th><th>版本</th><th>包名 / Bundle ID</th><th>安装方式</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Android</td>
+                <td>1.0.0（1）</td>
+                <td><code>com.gdsty.campus</code></td>
+                <td>直接安装 APK</td>
+              </tr>
+              <tr>
+                <td>iOS</td>
+                <td>1.0.0（1）</td>
+                <td><code>com.gdsty.campus</code></td>
+                <td>需自行签名后安装</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="note" style="margin-top: 16px;">
+            Android 包使用调试签名，方便直接侧载；iOS 包未签名，必须用 AltStore、SideStore、Sideloadly
+            等工具用你自己的 Apple ID 重签后才能装到手机上。
+          </div>
+        </div>
+
+        <div class="section-head reveal" style="margin-top: 48px;">
+          <div class="kicker">历史版本</div>
+          <h2>更新记录</h2>
+          <p>按时间倒序，只记录影响使用的改动。</p>
+        </div>
+
+        <div class="release reveal">
+          <div class="release-top">
+            <h3>v1.0.0</h3>
+            <span class="tag muted">2026-12-30</span>
+          </div>
+          <div class="meta">首个公开版本</div>
+          <ul class="changelog">
+            <li>课表、今日、成绩考试、生活、我的五个模块完成</li>
+            <li>iOS：SwiftUI 实现；Android：Kotlin + Compose 实现</li>
+            <li>本机缓存课表，断网也能看</li>
+          </ul>
+        </div>
+
+        <div class="note reveal" style="margin-top: 18px;">
+          Bug 反馈与功能建议：到 GitHub 仓库提 Issue，或在班级群里直接找维护的同学。
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>© <span data-year></span> 广生态校园 · 学生自制，非学校官方应用</div>
+      <div class="links">
+        <a href="./">软件介绍</a>
+        <a href="releases.html">发布页</a>
+        <a href="install.html">安装页</a>
+        <a href="about.html">关于</a>
+        <a href="https://github.com/hanhanha-114514/guang-sheng-tai-campus" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
