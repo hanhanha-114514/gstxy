@@ -7,8 +7,18 @@
   <meta name="description" content="广生态校园 Android / iOS 安装步骤、首次登录说明与常见问题。" />
   <link rel="stylesheet" href="assets/style.css" />
   <link rel="icon" type="image/svg+xml" href="assets/app-icon.svg" />
+  <script>
+    try { if (sessionStorage.getItem("gstc-splash") === "1") document.documentElement.classList.add("no-splash"); } catch (e) {}
+  </script>
 </head>
 <body>
+  <div class="splash" id="splash" aria-hidden="true">
+    <div class="splash-glow"></div>
+    <div class="splash-inner">
+      <img class="splash-icon" src="assets/app-icon.svg" alt="" width="88" height="88" />
+      <div class="splash-by">by <span>Hanhanha</span></div>
+    </div>
+  </div>
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="./">

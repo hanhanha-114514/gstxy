@@ -7,8 +7,18 @@
   <meta name="description" content="广生态校园各平台版本、更新日志与安装包下载入口。" />
   <link rel="stylesheet" href="assets/style.css" />
   <link rel="icon" type="image/svg+xml" href="assets/app-icon.svg" />
+  <script>
+    try { if (sessionStorage.getItem("gstc-splash") === "1") document.documentElement.classList.add("no-splash"); } catch (e) {}
+  </script>
 </head>
 <body>
+  <div class="splash" id="splash" aria-hidden="true">
+    <div class="splash-glow"></div>
+    <div class="splash-inner">
+      <img class="splash-icon" src="assets/app-icon.svg" alt="" width="88" height="88" />
+      <div class="splash-by">by <span>Hanhanha</span></div>
+    </div>
+  </div>
   <header class="site-header">
     <div class="wrap">
       <a class="brand" href="./">

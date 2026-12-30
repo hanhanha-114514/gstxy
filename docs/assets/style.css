@@ -659,3 +659,81 @@ footer a:hover { color: var(--accent); }
   .section { padding: 44px 0; }
   .card { padding: 18px; }
 }
+
+/* ---------- 开屏动画 ---------- */
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(135deg, #35608f, #4e6c99, #3f7a5e, #5e8bc0, #35608f);
+  background-size: 320% 320%;
+  animation: splashGradient 7s ease infinite;
+  transition: opacity .55s ease, visibility .55s ease;
+}
+
+.splash.hide { opacity: 0; visibility: hidden; }
+
+.no-splash .splash { display: none; }
+
+.splash-glow {
+  position: absolute;
+  width: 460px;
+  height: 460px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .26), transparent 62%);
+  filter: blur(12px);
+  animation: splashPulse 3.4s ease-in-out infinite;
+}
+
+.splash-inner {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+
+.splash-icon {
+  width: 88px;
+  height: 88px;
+  border-radius: 24px;
+  box-shadow: 0 18px 42px rgba(8, 18, 32, .38);
+  animation: splashIcon 1s cubic-bezier(.2, .9, .25, 1) both;
+}
+
+.splash-by {
+  color: rgba(255, 255, 255, .93);
+  font-size: 14px;
+  letter-spacing: .16em;
+  animation: splashBy 1.05s ease .22s both;
+}
+
+.splash-by span { font-weight: 700; }
+
+@keyframes splashGradient {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes splashIcon {
+  from { opacity: 0; transform: scale(.72) translateY(14px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+@keyframes splashBy {
+  from { opacity: 0; transform: translateY(10px); letter-spacing: .42em; }
+  to { opacity: 1; transform: none; letter-spacing: .16em; }
+}
+
+@keyframes splashPulse {
+  0%, 100% { transform: scale(.9); opacity: .5; }
+  50% { transform: scale(1.08); opacity: .82; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash, .splash-glow, .splash-icon, .splash-by { animation: none !important; }
+}

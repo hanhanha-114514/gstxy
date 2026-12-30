@@ -46,6 +46,7 @@ fun CampusApp(activity: ComponentActivity) {
     val store = remember { ScheduleStore(activity.applicationContext) }
     val engine = remember { LoginEngine(activity) }
     val scope = rememberCoroutineScope()
+    var showSplash by remember { mutableStateOf(true) }
 
     LaunchedEffect(appearance.value) { applyWindowStyle(activity, appearance.value) }
 
@@ -58,22 +59,27 @@ fun CampusApp(activity: ComponentActivity) {
 
     CampusTheme(appearance.value) {
         Surface(modifier = Modifier.fillMaxSize(), color = LocalPalette.current.bg) {
-            if (loggedIn.value) {
-                MainTabs(
-                    store = store,
-                    appearance = appearance.value,
-                    onAppearanceChange = { mode ->
-                        appearance.value = mode
-                        Prefs.put("appearance.mode", mode)
-                    },
-                    onLogout = {
-                        loggedIn.value = false
+            Box(Modifier.fillMaxSize()) {
+                if (loggedIn.value) {
+                    MainTabs(
+                        store = store,
+                        appearance = appearance.value,
+                        onAppearanceChange = { mode ->
+                            appearance.value = mode
+                            Prefs.put("appearance.mode", mode)
+                        },
+                        onLogout = {
+                            loggedIn.value = false
+                        }
+                    )
+                } else {
+                    LoginScreen(engine) {
+                        loggedIn.value = true
+                        scope.launch { store.refresh() }
                     }
-                )
-            } else {
-                LoginScreen(engine) {
-                    loggedIn.value = true
-                    scope.launch { store.refresh() }
+                }
+                if (showSplash) {
+                    SplashOverlay { showSplash = false }
                 }
             }
         }

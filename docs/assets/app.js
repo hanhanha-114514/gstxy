@@ -70,4 +70,28 @@
   document.querySelectorAll("[data-year]").forEach(function (node) {
     node.textContent = String(new Date().getFullYear());
   });
+
+  // 开屏动画：每个标签页只播放一次
+  var splash = document.getElementById("splash");
+  if (splash) {
+    var seen = false;
+    try {
+      seen = sessionStorage.getItem("gstc-splash") === "1";
+    } catch (e) {
+      seen = false;
+    }
+    if (seen || document.documentElement.classList.contains("no-splash")) {
+      splash.parentNode.removeChild(splash);
+    } else {
+      try {
+        sessionStorage.setItem("gstc-splash", "1");
+      } catch (e) {}
+      setTimeout(function () {
+        splash.classList.add("hide");
+      }, 1500);
+      setTimeout(function () {
+        if (splash.parentNode) splash.parentNode.removeChild(splash);
+      }, 2200);
+    }
+  }
 })();
