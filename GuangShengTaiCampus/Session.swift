@@ -64,6 +64,13 @@ final class SessionStore: ObservableObject {
         }
     }
 
+    /// Persist the cookies URLSession received during a native login.
+    func persistSessionCookies() {
+        let cookies = HTTPCookieStorage.shared.cookies?
+            .filter { $0.domain.contains("gdsty.edu.cn") } ?? []
+        persistCookies(cookies)
+    }
+
     private func restoreCookies() {
         guard let data = UserDefaults.standard.data(forKey: cookieKey),
               let props = try? NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(data)
@@ -78,6 +85,9 @@ final class SessionStore: ObservableObject {
 
 /// Native requests against the portal pages, reusing the login cookies.
 struct JWClient {
+    static let userAgent =
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15"
+
     private var session: URLSession {
         let config = URLSessionConfiguration.default
         config.httpCookieStorage = HTTPCookieStorage.shared
@@ -85,6 +95,51 @@ struct JWClient {
         config.timeoutIntervalForRequest = 20
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         return URLSession(configuration: config)
+    }
+
+    /// Native login via the portal's form post. Keeping the credentials in
+    /// native fields lets iOS offer to save the password (AutoFill).
+    func login(account: String, password: String, captcha: String) async throws -> (Bool, String) {
+        // A JSESSIONID cookie must exist before the captcha is generated.
+        _ = try? await fetchHTML(path: "/jsxsd/")
+
+        guard let loginPage = URL(string: "/jsxsd/xk/LoginToXk", relativeTo: SessionStore.baseURL)
+        else { throw JWError.parseFailed("登录地址无效") }
+        var components = URLComponents(url: loginPage, resolvingAgainstBaseURL: true)
+        components?.queryItems = [
+            URLQueryItem(name: "userAccount", value: account),
+            URLQueryItem(name: "userPassword", value: password),
+            URLQueryItem(name: "RANDOMCODE", value: captcha)
+        ]
+        guard let url = components?.url else { throw JWError.parseFailed("登录地址无效") }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue(
+            "application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type"
+        )
+        request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
+        request.httpBody = components.percentEncodedQuery?.data(using: .utf8)
+
+        let data: Data
+        do {
+            let (d, _) = try await session.data(for: request)
+            data = d
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
+        } catch {
+            throw JWError.network(error.localizedDescription)
+        }
+
+        let html = Self.decode(data)
+        if html.contains("xsMain") || html.contains("main.jsp") {
+            return (true, "")
+        }
+        if let m = HTMLParser.matches("alert\\(['\"](.*?)['\"]", in: html).first,
+           !m[1].isEmpty {
+            return (false, m[1])
+        }
+        return (false, "登录未成功，请检查学号、密码与验证码")
     }
 
     func fetchHTML(path: String) async throws -> String {

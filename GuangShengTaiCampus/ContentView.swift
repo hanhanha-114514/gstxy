@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
     @EnvironmentObject private var session: SessionStore
@@ -36,6 +37,33 @@ struct ContentView: View {
                 LoginView()
             }
         }
-        .preferredColorScheme(appearanceMode == "dark" ? .dark : appearanceMode == "light" ? .light : nil)
+        .preferredColorScheme(preferredScheme)
+        .onAppear { applyWindowStyle() }
+        .task { applyWindowStyle() }
+        .onChange(of: appearanceMode) { _, _ in applyWindowStyle() }
+    }
+
+    private var preferredScheme: ColorScheme? {
+        switch appearanceMode {
+        case "dark": return .dark
+        case "light": return .light
+        default: return nil
+        }
+    }
+
+    /// preferredColorScheme drives the SwiftUI hierarchy; overriding the
+    /// window style as well keeps UIKit chrome (tab bar, status bar) and
+    /// presented sheets on the same appearance.
+    private func applyWindowStyle() {
+        let style: UIUserInterfaceStyle
+        switch appearanceMode {
+        case "dark": style = .dark
+        case "light": style = .light
+        default: style = .unspecified
+        }
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        for window in scenes.flatMap({ $0.windows }) {
+            window.overrideUserInterfaceStyle = style
+        }
     }
 }

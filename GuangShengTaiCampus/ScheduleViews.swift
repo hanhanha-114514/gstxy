@@ -164,7 +164,9 @@ struct TodayView: View {
             TextField("例如 3-2-5012 菜鸟驿站", text: $pickupDraft)
             Button("保存") { pickupCodesRaw = pickupDraft }
             Button("打开拼多多取件码") {
-                if let url = URL(string: "pinduoduo://") { UIApplication.shared.open(url) }
+                if let url = URL(string: "pinduoduo://com.xunmeng.pinduoduo/mdkd/package?tab=ID_CODE&entry_source=11") {
+                    UIApplication.shared.open(url)
+                }
             }
             Button("清空", role: .destructive) { pickupCodesRaw = "" }
             Button("取消", role: .cancel) {}

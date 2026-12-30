@@ -398,46 +398,81 @@ enum HTMLParser {
 
     // MARK: - Student profile
 
-    /// Personal-info page: the portal renders a label/value table, so labels
-    /// are matched instead of relying on a fixed column layout.
+    /// Personal-info page: the portal renders several label/value tables, and
+    /// the 家庭成员 table also has a 姓名 column whose value is 「与本人的关系」.
+    /// Tables are therefore scanned separately and the one holding 学号 wins.
     static func parseProfile(_ html: String) -> StudentProfile? {
-        let labels = ["姓名", "学号", "性别", "年级", "院系", "学院", "系部", "专业", "班级", "行政班"]
-        var fields: [String: String] = [:]
+        let labels: Set<String> = [
+            "姓名", "学号", "性别", "年级", "院系", "学院", "系部", "专业", "班级", "行政班"
+        ]
 
-        for row in matches("<tr[^>]*>(.*?)</tr>", in: html) {
-            let cells = matches("<t[dh][^>]*>(.*?)</t[dh]>", in: row[1]).map {
-                cleanLines(stripTags($0[1])).joined(separator: " ")
+        func normalised(_ text: String) -> String {
+            text.replacingOccurrences(of: "：", with: "")
+                .replacingOccurrences(of: ":", with: "")
+                .replacingOccurrences(of: "\u{00A0}", with: " ")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        func isLabel(_ text: String) -> Bool { labels.contains(normalised(text)) }
+        func isUsable(_ text: String) -> Bool {
+            let value = normalised(text)
+            return !value.isEmpty && !isLabel(value)
+                && !value.contains("关系") && !value.contains("本人")
+        }
+
+        let tables = matches("(?s)<table[^>]*>(.*?)</table>", in: html).map { $0[1] }
+        let scopes = tables.isEmpty ? [html] : tables
+
+        var best: [String: String] = [:]
+        for scope in scopes {
+            var fields: [String: String] = [:]
+            for row in matches("<tr[^>]*>(.*?)</tr>", in: scope) {
+                let cells = matches("<t[dh][^>]*>(.*?)</t[dh]>", in: row[1]).map {
+                    cleanLines(stripTags($0[1])).joined(separator: " ")
+                }
+                guard cells.count >= 2 else { continue }
+                // Header rows repeat several labels ("姓名 | 与本人关系 | ...").
+                if cells.filter({ isLabel($0) }).count >= 2 { continue }
+                for index in 0..<(cells.count - 1) {
+                    let key = normalised(cells[index])
+                    guard labels.contains(key), isUsable(cells[index + 1]) else { continue }
+                    if fields[key] == nil {
+                        fields[key] = normalised(cells[index + 1])
+                    }
+                }
             }
-            guard cells.count >= 2 else { continue }
-            for index in 0..<(cells.count - 1) {
-                let key = cells[index]
-                    .replacingOccurrences(of: "：", with: "")
-                    .replacingOccurrences(of: ":", with: "")
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
-                guard labels.contains(key), !cells[index + 1].isEmpty else { continue }
-                fields[key] = cells[index + 1]
+            // The student's own table always carries 学号; the family table does not.
+            if fields["学号"] != nil && fields["姓名"] != nil {
+                best = fields
+                break
+            }
+            if best.isEmpty && fields["姓名"] != nil {
+                best = fields
             }
         }
 
         // Fallback for pages that write "姓名：张三" as running text.
-        if fields.isEmpty {
+        if best.isEmpty {
             let text = stripTags(html)
             for label in labels {
-                for m in matches(label + "[：:]\\s*([^\\s<>]{1,20})", in: text) where !m[1].isEmpty {
-                    fields[label] = m[1]
+                for m in matches(label + "[：:]\\s*([^\\s<>]{1,20})", in: text)
+                where isUsable(m[1]) {
+                    best[label] = normalised(m[1])
                     break
                 }
             }
         }
 
+        let name = best["姓名"] ?? ""
+        // A real name is 2-6 Chinese characters without spaces.
+        let validName = name.range(of: "^[\\u4e00-\\u9fa5]{2,6}$", options: .regularExpression) != nil
         let profile = StudentProfile(
-            name: fields["姓名"] ?? "",
-            studentID: fields["学号"] ?? "",
-            college: fields["学院"] ?? fields["院系"] ?? fields["系部"] ?? "",
-            major: fields["专业"] ?? "",
-            className: fields["班级"] ?? fields["行政班"] ?? "",
-            grade: fields["年级"] ?? "",
-            gender: fields["性别"] ?? ""
+            name: validName ? name : "",
+            studentID: best["学号"] ?? "",
+            college: best["学院"] ?? best["院系"] ?? best["系部"] ?? "",
+            major: best["专业"] ?? "",
+            className: best["班级"] ?? best["行政班"] ?? "",
+            grade: best["年级"] ?? "",
+            gender: best["性别"] ?? ""
         )
         return profile.isEmpty ? nil : profile
     }

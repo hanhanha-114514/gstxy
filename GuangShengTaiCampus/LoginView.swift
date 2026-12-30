@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import WebKit
 
 /// Embedded portal page. Used for login (captcha) and for pages whose
@@ -64,6 +65,58 @@ struct LoginView: View {
     @EnvironmentObject private var session: SessionStore
     @EnvironmentObject private var store: ScheduleStore
     @State private var showWebView = false
+    @AppStorage("login.account") private var account = ""
+    @State private var password = ""
+    @State private var captcha = ""
+    @State private var captchaToken = UUID().uuidString
+    @State private var isLoggingIn = false
+    @State private var errorMessage: String?
+
+    private var captchaURL: URL? {
+        guard let base = URL(string: "/jsxsd/verifycode.servlet", relativeTo: SessionStore.baseURL)
+        else { return nil }
+        var components = URLComponents(url: base, resolvingAgainstBaseURL: true)
+        components?.queryItems = [URLQueryItem(name: "t", value: captchaToken)]
+        return components?.url
+    }
+
+    /// Native login keeps the credentials in native text fields, which is what
+    /// lets iOS offer to save the password to AutoFill / 钥匙串.
+    @MainActor
+    private func login() async {
+        guard !isLoggingIn else { return }
+        let accountText = account.trimmingCharacters(in: .whitespacesAndNewlines)
+        let captchaText = captcha.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !accountText.isEmpty, !password.isEmpty else {
+            errorMessage = "请输入学号和密码"
+            return
+        }
+        isLoggingIn = true
+        errorMessage = nil
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil
+        )
+        defer { isLoggingIn = false }
+        do {
+            let outcome = try await JWClient().login(
+                account: accountText, password: password, captcha: captchaText
+            )
+            guard outcome.0 else {
+                errorMessage = outcome.1
+                captchaToken = UUID().uuidString
+                captcha = ""
+                return
+            }
+            session.persistSessionCookies()
+            session.markLoggedIn()
+            await store.refresh(session: session)
+        } catch is CancellationError {
+            return
+        } catch {
+            errorMessage = error.localizedDescription
+            captchaToken = UUID().uuidString
+        }
+    }
 
     var body: some View {
         ZStack {
@@ -83,39 +136,110 @@ struct LoginView: View {
                     .padding(.top, 6)
 
                 GlassCard {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Label("在学校教务页面内登录一次", systemImage: "lock")
-                        Label("课表、成绩直接调用教务接口", systemImage: "arrow.down.circle")
-                        Label("账号密码只在教务页面输入，App 不保存", systemImage: "checkmark.shield")
+                    VStack(spacing: 12) {
+                        TextField("学号", text: $account)
+                            .textContentType(.username)
+                            .keyboardType(.asciiCapable)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .padding(12)
+                            .background(Theme.background.opacity(0.7))
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                        SecureField("密码", text: $password)
+                            .textContentType(.password)
+                            .padding(12)
+                            .background(Theme.background.opacity(0.7))
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                        HStack(spacing: 10) {
+                            TextField("验证码", text: $captcha)
+                                .textContentType(.oneTimeCode)
+                                .keyboardType(.asciiCapable)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .padding(12)
+                                .background(Theme.background.opacity(0.7))
+                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            Button {
+                                captchaToken = UUID().uuidString
+                            } label: {
+                                AsyncImage(url: captchaURL) { phase in
+                                    if let image = phase.image {
+                                        image.resizable().scaledToFit()
+                                    } else {
+                                        Image(systemName: "arrow.triangle.2.circlepath")
+                                            .font(.system(size: 15))
+                                            .foregroundColor(Theme.secondary)
+                                    }
+                                }
+                                .frame(width: 92, height: 42)
+                                .background(Theme.background.opacity(0.7))
+                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        if let errorMessage {
+                            Text(errorMessage)
+                                .font(.system(size: 12))
+                                .foregroundColor(.orange)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+
+                        Button {
+                            Task { await login() }
+                        } label: {
+                            HStack(spacing: 6) {
+                                if isLoggingIn { ProgressView().tint(.white) }
+                                Text(isLoggingIn ? "登录中…" : "登录")
+                                    .font(.system(size: 16, weight: .semibold))
+                            }
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(Theme.accent)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                        .disabled(isLoggingIn)
+                        Text("登录成功后 iOS 会提示保存密码，下次可直接用键盘自动填充。")
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
                 }
                 .padding(.horizontal, 24)
-                .padding(.top, 28)
+                .padding(.top, 24)
 
                 Button {
                     showWebView = true
                 } label: {
-                    Text("登录教务系统")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(.white)
+                    Text("网页登录（验证码看不清时）")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(Theme.accent)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(Theme.accent)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .padding(.vertical, 12)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(Theme.accent.opacity(0.5), lineWidth: 0.8)
+                        )
                 }
                 .padding(.horizontal, 24)
-                .padding(.top, 18)
+                .padding(.top, 12)
 
                 Text("学校域名对境外网络不通，请使用国内网络或校园网。")
                     .font(.system(size: 11))
                     .foregroundColor(Theme.secondary)
-                    .padding(.top, 14)
+                    .padding(.top, 12)
                 Spacer()
             }
+        }
+        .task {
+            // Fix the session cookie first, otherwise the captcha image is
+            // generated for a different session than the login post.
+            _ = try? await JWClient().fetchHTML(path: "/jsxsd/")
+            captchaToken = UUID().uuidString
         }
         .sheet(isPresented: $showWebView) {
             NavigationStack {

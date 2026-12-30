@@ -448,6 +448,7 @@ struct ProfileView: View {
         }
     }
 
+    @MainActor
     private func loadNotificationStatus() async {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         notificationsAllowed = settings.authorizationStatus == .authorized
@@ -483,6 +484,15 @@ struct LifeView: View {
     }
     private func open(_ string: String) {
         if let url = URL(string: string) { UIApplication.shared.open(url) }
+    }
+    /// Opens another app by scheme, falling back to its web page when the app
+    /// is not installed (open() reports failure instead of silently doing nothing).
+    private func openApp(_ scheme: String, fallback: String) {
+        guard let url = URL(string: scheme) else { return }
+        UIApplication.shared.open(url, options: [:]) { opened in
+            guard !opened, let web = URL(string: fallback) else { return }
+            UIApplication.shared.open(web)
+        }
     }
     var body: some View {
         ScrollView {
@@ -531,8 +541,15 @@ struct LifeView: View {
             },
             Item(name: "洗衣机 · 胖乖生活", desc: "微信扫一扫连接洗衣机", icon: "washer.fill") { open("weixin://scanqrcode") },
             Item(name: "热水 · 一合物联", desc: "微信扫一扫打开热水小程序", icon: "drop.fill") { open("weixin://scanqrcode") },
-            Item(name: "取件码 · 拼多多", desc: "打开拼多多查看取件码", icon: "shippingbox.fill") { open("pinduoduo://") },
-            Item(name: "学习通", desc: "课程、作业与签到", icon: "book.fill") { open("chaoxing://") },
+            Item(name: "取件码 · 拼多多", desc: "直接打开拼多多取件码页面", icon: "shippingbox.fill") {
+                openApp(
+                    "pinduoduo://com.xunmeng.pinduoduo/mdkd/package?tab=ID_CODE&entry_source=11",
+                    fallback: "https://mobile.yangkeduo.com"
+                )
+            },
+            Item(name: "学习通", desc: "课程、作业与签到", icon: "book.fill") {
+                openApp("chaoxing://", fallback: "https://i.chaoxing.com")
+            },
             Item(name: "第二课堂", desc: "二课活动与学分", icon: "person.2.fill") { open("weixin://") },
             Item(name: "离校报备 · AIC", desc: "周末离校报备与审核状态", icon: "house.fill") {
                 open("https://aic.gdsty.edu.cn/xsgl/xs/login/login.aspx")
