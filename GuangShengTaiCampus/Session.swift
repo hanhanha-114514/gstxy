@@ -103,15 +103,15 @@ struct JWClient {
         // A JSESSIONID cookie must exist before the captcha is generated.
         _ = try? await fetchHTML(path: "/jsxsd/")
 
-        guard let loginPage = URL(string: "/jsxsd/xk/LoginToXk", relativeTo: SessionStore.baseURL)
+        guard let loginPage = URL(string: "/jsxsd/xk/LoginToXk", relativeTo: SessionStore.baseURL),
+              var components = URLComponents(url: loginPage, resolvingAgainstBaseURL: true)
         else { throw JWError.parseFailed("登录地址无效") }
-        var components = URLComponents(url: loginPage, resolvingAgainstBaseURL: true)
-        components?.queryItems = [
+        components.queryItems = [
             URLQueryItem(name: "userAccount", value: account),
             URLQueryItem(name: "userPassword", value: password),
             URLQueryItem(name: "RANDOMCODE", value: captcha)
         ]
-        guard let url = components?.url else { throw JWError.parseFailed("登录地址无效") }
+        guard let url = components.url else { throw JWError.parseFailed("登录地址无效") }
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -120,7 +120,6 @@ struct JWClient {
         )
         request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
         request.httpBody = components.percentEncodedQuery?.data(using: .utf8)
-
         let data: Data
         do {
             let (d, _) = try await session.data(for: request)
