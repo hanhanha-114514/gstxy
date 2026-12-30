@@ -37,7 +37,9 @@ iOS 用 SwiftUI，Android 用 Kotlin + Jetpack Compose，两端都直接访问�
 
 ## 官网
 
-`docs/` 是纯静态官网，包含软件介绍、发布页、安装页、关于页四部分，可直接用 GitHub Pages 指向 `docs/` 目录发布：
+在线访问：<https://hanhanha-114514.github.io/gstxy/>（GitHub Pages，源为 `main` 分支的 `docs/` 目录）
+
+`docs/` 是纯静态官网，包含软件介绍、发布页、安装页、关于页四部分：
 
 ```
 docs/index.html      软件介绍（痛点 + 功能 + 常见问题）
