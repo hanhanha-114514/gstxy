@@ -39,7 +39,7 @@
     <div class="wrap page-head">
       <div class="kicker">Install</div>
       <h1>安装页</h1>
-      <p>Android 装 APK，两分钟搞定；iOS 需要先签名。下面按设备分别写了步骤，照着点就行。</p>
+      <p>安装包统一在发布页下载，本页只讲怎么装：Android 装 APK 两分钟搞定，iOS 需要先签名。下面按设备分别写了步骤。</p>
     </div>
 
     <section class="section" style="padding-top: 26px;">
@@ -48,9 +48,9 @@
           <div class="card reveal">
             <div class="icon-chip">A</div>
             <h3>Android（推荐，最简单）</h3>
-            <p>系统要求 Android 8.0 及以上。下载 APK 后允许一次「安装未知应用」，之后直接安装即可。</p>
+            <p>系统要求 Android 8.0 及以上。安装包在发布页下载，装完允许一次「安装未知应用」即可。</p>
             <div class="dl-row">
-              <a class="btn btn-primary btn-sm" href="https://github.com/hanhanha-114514/gstxy/actions/workflows/android.yml" target="_blank" rel="noopener">下载 APK</a>
+              <a class="btn btn-ghost btn-sm" href="releases.html">去发布页下载 APK</a>
             </div>
           </div>
           <div class="card reveal">
@@ -58,7 +58,7 @@
             <h3>iOS（需要自己签名）</h3>
             <p>提供的是未签名 IPA。用 AltStore、SideStore 或 Sideloadly 的免费 Apple ID 重签后即可安装，证书 7 天需要续一次。</p>
             <div class="dl-row">
-              <a class="btn btn-primary btn-sm" href="https://github.com/hanhanha-114514/gstxy/actions/workflows/build.yml" target="_blank" rel="noopener">下载 IPA</a>
+              <a class="btn btn-ghost btn-sm" href="releases.html">去发布页下载 IPA</a>
             </div>
           </div>
         </div>
@@ -134,7 +134,8 @@
           <div class="kicker">权限</div>
           <h2>App 只用两个权限</h2>
         </div>
-        <table class="table reveal">
+        <div class="table-scroll reveal">
+          <table class="table">
           <thead>
             <tr><th>权限</th><th>用途</th><th>可以拒绝吗</th></tr>
           </thead>
@@ -150,7 +151,8 @@
               <td>可以，只影响提醒</td>
             </tr>
           </tbody>
-        </table>
+          </table>
+        </div>
         <div class="note reveal" style="margin-top: 16px;">
           App 不读取通讯录、相册、位置和短信，也没有后台自启动逻辑；提醒由系统闹钟触发。
         </div>

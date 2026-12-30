@@ -737,3 +737,91 @@ footer a:hover { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .splash, .splash-glow, .splash-icon, .splash-by { animation: none !important; }
 }
+
+/* ---------- 移动端适配 ---------- */
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-scroll .table { width: 100%; }
+
+code {
+  font-size: 12.5px;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  body { overflow-x: hidden; }
+
+  /* 顶栏改成两行：品牌一行，导航可横向滑动 */
+  .site-header .wrap {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 8px 0 6px;
+    row-gap: 4px;
+  }
+
+  .brand { font-size: 14px; }
+
+  nav.site-nav {
+    flex: 1 1 100%;
+    margin-left: 0;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  nav.site-nav::-webkit-scrollbar { display: none; }
+
+  nav.site-nav a {
+    padding: 6px 9px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .theme-toggle {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+
+  .hero { padding: 32px 0 12px; }
+  .hero p.lead { font-size: 15.5px; }
+  .device { width: 236px; order: 0; margin: 22px auto 0; }
+  .screen-grid { height: 178px; }
+  .table th, .table td { padding: 10px 10px; font-size: 13.5px; }
+  .table td code { word-break: break-all; }
+
+  .page-head { padding: 32px 0 6px; }
+  .section { padding: 34px 0; }
+  .card, .release { padding: 18px; }
+  .release-top h3 { font-size: 18px; }
+
+  .btn { height: 44px; padding: 0 18px; font-size: 14.5px; }
+  .btn-sm { height: 40px; padding: 0 14px; font-size: 13.5px; }
+  .dl-row .btn { flex: 1 1 auto; justify-content: center; }
+
+  .steps li { padding: 14px 14px 14px 50px; }
+  .steps li::before { left: 14px; top: 13px; }
+
+  details.faq { padding: 14px; }
+  details.faq summary { font-size: 14px; }
+
+  footer.site-footer { padding: 26px 0 34px; }
+  footer .wrap { flex-direction: column; align-items: flex-start; gap: 10px; }
+  footer .links { gap: 12px; }
+}
+
+@media (max-width: 400px) {
+  .wrap { padding: 0 14px; }
+  .brand span.name { display: none; }
+  .hero h1 { font-size: 27px; }
+  .table th, .table td { padding: 8px; font-size: 13px; }
+}
